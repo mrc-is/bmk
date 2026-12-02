@@ -792,7 +792,14 @@
     function fallbackToMap(reason) {
       if (ytFailed) return;
       ytFailed = true;
-      console.log("YouTube background failed (" + reason + ") - reverting to map background");
+      console.warn("YouTube background failed (" + reason + ") - reverting to map background");
+      // Show reason ON the card too - console.log is Info level and gets hidden by "Default levels"
+      try {
+        if (localhostReminder) {
+          localhostReminder.textContent = "YouTube fallback: " + reason;
+          localhostReminder.style.display = "block";
+        }
+      } catch (e) {}
       if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
       // Stop / destroy YouTube so it does not keep retrying behind the map
       try { if (ytPlayer) { ytPlayer.stopVideo(); ytPlayer.destroy(); } } catch (e) {}
@@ -829,8 +836,7 @@
           onError: (e) => { fallbackToMap("YouTube player error " + (e.data ?? "unknown")); }
         }
       });
-      // Backup: fail FAST if nothing happens (no connection). BUFFERING already
-      // cancels this timer, so a slow-but-loading stream is NOT killed.
+      // Backup: fail FAST if nothing happens. BUFFERING already cancels this timer.
       // Check at 12s, retry once, final check 8s later = max ~20s dead wait.
       ytFallbackTimer = setTimeout(() => {
         if (ytPlaying || ytFailed) return;
@@ -851,7 +857,6 @@
       if (!ytPlayer && (typeof YT === "undefined" || !YT.Player)) fallbackToMap("YouTube API failed to load");
     }, 10000);
 
-    // No internet? Don't wait - go straight to map.
     if (navigator.onLine === false) fallbackToMap("offline - no internet connection");
     window.addEventListener("offline", () => fallbackToMap("went offline - no internet connection"));
 
