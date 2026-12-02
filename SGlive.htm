@@ -331,7 +331,7 @@
       if (viewMode === "streetview") {
         // Google Maps 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
-        btnView.textContent = "&#x1F5FA; 3D";
+        btnView.innerHTML = "&#x1F5FA; 3D";
         btnView.title = "Switch to 3D Satellite Map (next: " + (ytBlocked ? "🏘️ 360°" : "CBD@Live") + ")";
       } else {
         // 3D Satellite / Hybrid Map Embed
