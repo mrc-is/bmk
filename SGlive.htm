@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WeatherNOW - FIXED-v2</title>
+  <title>WeatherNOW - FIXED-v3</title>
   <style>
     * {
       box-sizing: border-box;
@@ -318,7 +318,19 @@
 
     // Update Interactive Map / 360° Street View URL
     function updateMapFrame(lat, lon) {
-      mapFrame.style.display = "block";
+      // CRITICAL: do NOT show the map while YouTube is still alive.
+      // applyLocation() calls this on every GPS fix. If we set display:block
+      // here, the map (later in DOM, same z-index) covers YouTube even
+      // though YouTube is playing underneath - videoplayback + watchtime
+      // keep flowing, but you only SEE Street View. Map is shown ONLY
+      // by fallbackToMap(), after YouTube really fails.
+      if (!ytFailed) {
+        mapFrame.style.display = "none";
+        // Still update the URL so the map is ready if/when we fall back,
+        // but keep it hidden.
+      } else {
+        mapFrame.style.display = "block";
+      }
       if (viewMode === "streetview") {
         // Google Maps 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
