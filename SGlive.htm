@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WeatherNOW - FIXED-v3</title>
+  <title>WeatherNOW - FIXED-v4</title>
   <style>
     * {
       box-sizing: border-box;
@@ -239,6 +239,7 @@
       <div class="controls">
         <button id="btn-gps" class="btn-mini" title="Refresh Precise GPS">📍</button>
         <button id="btn-view" class="btn-mini" title="Switch 3D Map / 360° Street View">🗺 3D</button>
+        <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
       </div>
     </div>
 
@@ -273,6 +274,12 @@
     const btnGps = document.getElementById("btn-gps");
     const btnView = document.getElementById("btn-view");
     const localhostReminder = document.getElementById("localhost-reminder");
+    const btnYtInfo = document.getElementById("btn-yt-info");
+    if (btnYtInfo) btnYtInfo.addEventListener("click", () => {
+      if (!localhostReminder) return;
+      const showing = localhostReminder.style.display === "block";
+      localhostReminder.style.display = showing ? "none" : "block";
+    });
     const isLibreWolf = /LibreWolf/i.test(navigator.userAgent);
     const isFileUrl = location.protocol === "file:";
     const isLocalhost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -318,19 +325,10 @@
 
     // Update Interactive Map / 360° Street View URL
     function updateMapFrame(lat, lon) {
-      // CRITICAL: do NOT show the map while YouTube is still alive.
-      // applyLocation() calls this on every GPS fix. If we set display:block
-      // here, the map (later in DOM, same z-index) covers YouTube even
-      // though YouTube is playing underneath - videoplayback + watchtime
-      // keep flowing, but you only SEE Street View. Map is shown ONLY
-      // by fallbackToMap(), after YouTube really fails.
-      if (!ytFailed) {
-        mapFrame.style.display = "none";
-        // Still update the URL so the map is ready if/when we fall back,
-        // but keep it hidden.
-      } else {
-        mapFrame.style.display = "block";
-      }
+      // Map stays HIDDEN while YouTube is alive - only fallbackToMap() shows it.
+      // Otherwise GPS updates cover YouTube with the map even though YouTube is playing.
+      if (!ytFailed) { mapFrame.style.display = "none"; }
+      else { mapFrame.style.display = "block"; }
       if (viewMode === "streetview") {
         // Google Maps 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
@@ -785,6 +783,7 @@
     let ytFailed = false;
     let ytPlaying = false;
     let ytFallbackTimer = null;
+    let ytLastError = "";
 
     const ytWrap = document.getElementById("yt-wrap");
 
@@ -805,7 +804,19 @@
       if (ytFailed) return;
       ytFailed = true;
       console.warn("YouTube background failed (" + reason + ") - reverting to map background");
-      try { if (localhostReminder) { localhostReminder.textContent = "YouTube fallback: " + reason; localhostReminder.style.display = "block"; } } catch (e) {}
+      // HIDE the error by default - just store it + show the tiny ⚠️ button.
+      // Click ⚠️ to show / hide the full reason for troubleshooting.
+      ytLastError = reason;
+      try {
+        if (localhostReminder) {
+          localhostReminder.textContent = "YouTube fallback: " + reason;
+          localhostReminder.style.display = "none";
+        }
+        if (btnYtInfo) {
+          btnYtInfo.style.display = "inline-block";
+          btnYtInfo.title = "YouTube error: " + reason + " - click to show / hide";
+        }
+      } catch (e) {}
       if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
       // Stop / destroy YouTube so it does not keep retrying behind the map
       try { if (ytPlayer) { ytPlayer.stopVideo(); ytPlayer.destroy(); } } catch (e) {}
@@ -842,7 +853,7 @@
           onError: (e) => { fallbackToMap("YouTube player error " + (e.data ?? "unknown")); }
         }
       });
-      // Fail FAST if nothing happens. BUFFERING already cancels this timer.
+      // Backup: fail FAST if nothing happens. BUFFERING already cancels this timer.
       // Check at 12s, retry once, final check 8s later = max ~20s dead wait.
       ytFallbackTimer = setTimeout(() => {
         if (ytPlaying || ytFailed) return;
