@@ -333,7 +333,7 @@
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
         const LABEL_360  = "\u{1F3D8}\u{FE0F} 360\u{00B0}";
         btnView.innerHTML = LABEL_360;
-        btnView.title = "Switch to 3D 🗺️ (next: " + (ytBlocked ? "🏘️ 360°" : "CBD@Live") + ")";
+        btnView.title = "Switch to 3D 🗺️ (next: " + (ytBlocked ? "🗺️ 3D" : "CBD@Live") + ")";
       } else {
         // 3D Satellite / Hybrid Map Embed
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
