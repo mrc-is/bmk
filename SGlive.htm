@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>🌧️WeatherNOW☀️</title>
+  <meta charset="UTF-8" name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WeatherNOW</title>
+  <link rel="icon" href="https://lh3.googleusercontent.com/ogw/AF2bZyidqH4esdncaBHwNvkXhLZj9YtUeO4joYzwsxt3X-Hi2Po=s64-c-mo"> 
+</head>
   <style>
     * {
       box-sizing: border-box;
@@ -353,6 +354,7 @@
       bgMode = "youtube";
       mapFrame.style.display = "none";
       ytWrap.style.display = "block";
+      try { applyDayNightTint(); } catch (e) {}
       // Player still exists (manual switch only paused it) -> just resume
       if (ytPlayer) { try { ytPlayer.playVideo(); } catch (e) {} }
       else {
@@ -422,6 +424,19 @@
       }
     }
 
+    // Tint helper: YouTube stays clear day + night; map gets day/night tint + dimming
+    function applyDayNightTint() {
+      const onMap = (typeof bgMode !== "undefined" && bgMode !== "youtube") || (typeof ytFailed !== "undefined" && ytFailed);
+      if (isDaytime || !onMap) {
+        mapFrame.style.filter = "none";
+        // Keep a barely-there warm tint on the map in daytime, none over YouTube
+        dayNightTint.style.background = onMap ? "rgba(255, 220, 130, 0.05)" : "rgba(0, 0, 0, 0)";
+      } else {
+        mapFrame.style.filter = "brightness(0.55) contrast(1.05) saturate(0.85)";
+        dayNightTint.style.background = "rgba(5, 10, 30, 0.45)";
+      }
+    }
+
     // Fetch Live Weather from Open-Meteo
     async function fetchWeather(lat, lon) {
       try {
@@ -435,14 +450,8 @@
         windSpeedKmh = cur.wind_speed_10m || 0;
         isDaytime = cur.is_day === 1;
 
-        // Day / Night on the Google Map - tint + brightness, no animation
-        if (isDaytime) {
-          mapFrame.style.filter = "none";
-          dayNightTint.style.background = "rgba(255, 220, 130, 0.05)";
-        } else {
-          mapFrame.style.filter = "brightness(0.55) contrast(1.05) saturate(0.85)";
-          dayNightTint.style.background = "rgba(5, 10, 30, 0.45)";
-        }
+        // Day / Night tint ONLY on the map - never over YouTube (tint sits above YT at z-index 2 and made night video look murky)
+        applyDayNightTint();
 
         const precip = cur.precipitation ?? null;
         precipProb = cur.precipitation_probability ?? null;
@@ -932,7 +941,9 @@
       try { if (ytPlayer) { if (isManual) ytPlayer.pauseVideo(); else { ytPlayer.stopVideo(); ytPlayer.destroy(); ytPlayer = null; } } } catch (e) {}
       ytWrap.style.display = "none";
       mapFrame.style.display = "block";
+      try { applyDayNightTint(); } catch (e) {}
       bgMode = viewMode; // start on Street View
+      try { applyDayNightTint(); } catch (e) {}
       // Show the map for the current location (same as original weather.htm)
       updateMapFrame(currentLat, currentLon);
       if (locStatus) locStatus.textContent = locStatus.textContent.replace(" + YT", "");
