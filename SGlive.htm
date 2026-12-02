@@ -331,14 +331,14 @@
       if (viewMode === "streetview") {
         // Google Maps 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
-        btnView.textContent = "\u{1F5FA}\u{FE0F} 3D";
+        btnView.textContent = "\u{1F3D8}\u{FE0F} 360°";
         btnView.title = "Switch to 3D Satellite Map (next: " + (ytBlocked ? "🏘️ 360°" : "CBD@Live") + ")";
       } else {
         // 3D Satellite / Hybrid Map Embed
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
         // On 3D, next click goes BACK to YouTube - unless YouTube is really blocked, then back to 360°
-        const LABEL_YT   = `<span style="color:#ff0000">\u{25B6}\u{FE0E}</span> YTube`;
-        btnView.textContent = ytBlocked ? "\u{1F3D8}\u{FE0F} 360°": LABEL_YT;
+        const LABEL_YT = `<span style="color:#ff0000">\u{25B6}\u{FE0E}</span> YTube`;
+        btnView.innerHTML = ytBlocked ? "\u{1F5FA}\u{FE0F} 3D" : LABEL_YT;
         btnView.title = ytBlocked ? "Switch to 360° Street View" : "Back to YouTube Live";
       }
     }
