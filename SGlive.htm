@@ -337,7 +337,7 @@
         // 3D Satellite / Hybrid Map Embed
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
         // On 3D, next click goes BACK to YouTube - unless YouTube is really blocked, then back to 360°
-        btnView.innerHTML = ytBlocked ? "🏘️ 360°" : `<span style="display:inline-block;width:36px;line-height:24px;text-align:center;background:#f00;color:#fff;border-radius:6px;font-size:12px;margin-right:6px">&#9654;&#xFE0E;</span>YTube`;
+        btnView.innerHTML = ytBlocked ? "🏘️ 360°" : `<span style="display:inline-block;width:20px;line-height:14px;text-align:center;background:#f00;color:#fff;border-radius:4px;font-size:9px;vertical-align:middle;margin-right:5px">&#9654;&#xFE0E;</span>YTube`;
         btnView.title = ytBlocked ? "Switch to 360° Street View" : "Back to YouTube Live";
       }
     }
