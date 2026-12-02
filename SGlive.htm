@@ -240,7 +240,7 @@
       </div>
       <div class="controls">
         <button id="btn-gps" class="btn-mini" title="Refresh Precise GPS">📍</button>
-        <button id="btn-view" class="btn-mini" title="Switch 3D Map / 360° Street View">🗺 3D</button>
+        <button id="btn-view" class="btn-mini" title="Switch to 360° Street View">🗺 360°</button>
         <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
       </div>
     </div>
@@ -332,13 +332,36 @@
         // Google Maps 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
         btnView.textContent = "🗺 3D";
-        btnView.title = "Switch to 3D Satellite Map";
+        btnView.title = "Switch to 3D Satellite Map (next: " + (ytBlocked ? "360°" : "YouTube Live") + ")";
       } else {
         // 3D Satellite / Hybrid Map Embed
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
-        btnView.textContent = "🌐 360°";
-        btnView.title = "Switch to 360° Street View";
+        // On 3D, next click goes BACK to YouTube - unless YouTube is really blocked, then back to 360°
+        btnView.textContent = ytBlocked ? "🌐 360°" : "▶️ YT";
+        btnView.title = ytBlocked ? "Switch to 360° Street View" : "Back to YouTube Live";
       }
+    }
+
+    // Back to YouTube: re-show the player, resume it, or recreate it if a real error destroyed it
+    function restoreYouTube() {
+      ytFailed = false;
+      bgMode = "youtube";
+      mapFrame.style.display = "none";
+      ytWrap.style.display = "block";
+      // Player still exists (manual switch only paused it) -> just resume
+      if (ytPlayer) { try { ytPlayer.playVideo(); } catch (e) {} }
+      else {
+        // Player was destroyed by a real error - recreate the <div> + player
+        if (!document.getElementById("yt-player")) {
+          const d = document.createElement("div"); d.id = "yt-player"; ytWrap.appendChild(d);
+        }
+        if (typeof YT !== "undefined" && YT.Player) onYouTubeIframeAPIReady();
+        else { const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t); }
+      }
+      btnView.textContent = "🗺 360°";
+      btnView.title = "Switch to 360° Street View";
+      if (locStatus && !locStatus.textContent.includes(" + YT")) locStatus.textContent += " + YT";
+      resizeYouTube();
     }
 
     // Map WMO Weather Code to Condition Label & Automatic FX Mode
@@ -504,9 +527,13 @@
     // Button Event Listeners
     btnGps.addEventListener("click", requestPreciseGps);
     btnView.addEventListener("click", () => {
-      if (!ytFailed) { fallbackToMap("manual switch to map"); return; }
-      viewMode = viewMode === "streetview" ? "3dmap" : "streetview";
-      updateMapFrame(currentLat, currentLon);
+      // One button cycles: YouTube -> 360° Street View -> 3D Map -> back to YouTube
+      // If YouTube is really blocked (real error), it cycles only 360° <-> 3D.
+      if (bgMode === "youtube") { viewMode = "streetview"; fallbackToMap("manual switch to map", true); return; }
+      if (bgMode === "streetview") { bgMode = "3dmap"; viewMode = "3dmap"; updateMapFrame(currentLat, currentLon); return; }
+      // bgMode === "3dmap"
+      if (ytBlocked) { bgMode = "streetview"; viewMode = "streetview"; updateMapFrame(currentLat, currentLon); return; }
+      restoreYouTube();
     });
 
     // =========================================================
@@ -858,6 +885,8 @@
     let ytFailed = false;
     let ytPlaying = false;
     let ytFallbackTimer = null;
+    let bgMode = "youtube"; // "youtube" | "streetview" | "3dmap" - the one button cycles through these
+    let ytBlocked = false;  // true ONLY on a real YouTube error (e.g. 153) - then YT is skipped in the cycle
     let ytLastError = "";
 
     const ytWrap = document.getElementById("yt-wrap");
@@ -875,27 +904,32 @@
     }
     window.addEventListener("resize", resizeYouTube);
 
-    function fallbackToMap(reason) {
+    function fallbackToMap(reason, isManual = false) {
+      if (ytFailed && !isManual) { ytBlocked = true; updateMapFrame(currentLat, currentLon); return; }
       if (ytFailed) return;
       ytFailed = true;
-      console.warn("YouTube background failed (" + reason + ") - reverting to map background");
-      // Show reason ON the card too - console.log is Info level and gets hidden by "Default levels"
-      try {
-        if (localhostReminder) {
-          localhostReminder.textContent = "YouTube fallback: " + reason;
-          localhostReminder.style.display = "none";
-          if (btnYtInfo) { btnYtInfo.style.display = "inline-block"; btnYtInfo.title = "YouTube error: " + reason + " - click to show / hide"; }
-        }
-      } catch (e) {}
+      // Manual switch (button) is NOT an error: no ⚠️, YouTube stays alive so we can go back.
+      // Real error: mark blocked, show ⚠️, destroy player so it stops retrying behind the map.
+      if (!isManual) {
+        ytBlocked = true;
+        console.warn("YouTube background failed (" + reason + ") - reverting to map background");
+        try {
+          if (localhostReminder) {
+            localhostReminder.textContent = "YouTube fallback: " + reason;
+            localhostReminder.style.display = "none";
+            if (btnYtInfo) { btnYtInfo.style.display = "inline-block"; btnYtInfo.title = "YouTube error: " + reason + " - click to show / hide"; }
+          }
+        } catch (e) {}
+      } else {
+        console.log("Manual switch to map - YouTube paused, can go back with the button");
+      }
       if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
-      // Stop / destroy YouTube so it does not keep retrying behind the map
-      try { if (ytPlayer) { ytPlayer.stopVideo(); ytPlayer.destroy(); } } catch (e) {}
+      try { if (ytPlayer) { if (isManual) ytPlayer.pauseVideo(); else { ytPlayer.stopVideo(); ytPlayer.destroy(); ytPlayer = null; } } } catch (e) {}
       ytWrap.style.display = "none";
       mapFrame.style.display = "block";
+      bgMode = viewMode; // start on Street View
       // Show the map for the current location (same as original weather.htm)
       updateMapFrame(currentLat, currentLon);
-      // View button now just toggles Street View / 3D map, as before
-      btnView.textContent = viewMode === "streetview" ? "🗺 3D" : "🌐 360°";
       if (locStatus) locStatus.textContent = locStatus.textContent.replace(" + YT", "");
     }
 
