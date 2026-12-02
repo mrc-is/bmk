@@ -810,7 +810,9 @@
         videoId: YT_VIDEO_ID,
         playerVars: {
           autoplay: 1, mute: 1, controls: 0, showinfo: 0, rel: 0,
-          origin: (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "https://mrc-is.github.io",
+          // NOTE: do NOT pass origin here - the IFrame API auto-detects
+          // location.origin. Passing it in playerVars caused the
+          // www-widgetapi.js postMessage origin-mismatch warnings.
           modestbranding: 1, playsinline: 1, iv_load_policy: 3,
           disablekb: 1, fs: 0
           // No playlist / loop - live never ends (as in SGlive.htm)
