@@ -240,7 +240,7 @@
       </div>
       <div class="controls">
         <button id="btn-gps" class="btn-mini" title="Refresh Precise GPS">📍</button>
-        <button id="btn-view" class="btn-mini" title="Switch to 360° Street View">🗺 360°</button>
+        <button id="btn-view" class="btn-mini" title="Switch to 360° Street View">🏘️ 360°</button>
         <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
       </div>
     </div>
@@ -337,7 +337,7 @@
         // 3D Satellite / Hybrid Map Embed
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
         // On 3D, next click goes BACK to YouTube - unless YouTube is really blocked, then back to 360°
-        btnView.innerHTML = ytBlocked ? "🏘️ 360°" : `<span style="display:inline-block;width:20px;line-height:14px;text-align:center;background:#f00;color:#fff;border-radius:4px;font-size:9px;vertical-align:middle;margin-right:5px">&#9654;&#xFE0E;</span>YTube`;
+        btnView.textContent = ytBlocked ? "🏘️ 360°" : "🌃▶️ YT";
         btnView.title = ytBlocked ? "Switch to 360° Street View" : "Back to YouTube Live";
       }
     }
@@ -358,7 +358,7 @@
         if (typeof YT !== "undefined" && YT.Player) onYouTubeIframeAPIReady();
         else { const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t); }
       }
-      btnView.textContent = "🗺 360°";
+      btnView.textContent = "🏘️ 360°";
       btnView.title = "Switch to 360° Street View";
       if (locStatus && !locStatus.textContent.includes(" + YT")) locStatus.textContent += " + YT";
       resizeYouTube();
