@@ -28,7 +28,7 @@
       height: 100vh;
       background: #000;
       overflow: hidden;
-      z-index: 1 !important;
+      z-index: 1;
     }
     #yt-wrap iframe {
       position: absolute;
@@ -73,7 +73,6 @@
     }
 
     /* Compact Top-Right Weather Card */
-    /* Weather card MUST stay in front of every background (YouTube / Map) */
     #weather-card {
       position: fixed;
       top: 16px;
@@ -87,7 +86,6 @@
       border-radius: 14px;
       padding: 12px 14px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
-      isolation: isolate;
     }
 
     .card-header {
@@ -275,8 +273,6 @@
     const btnGps = document.getElementById("btn-gps");
     const btnView = document.getElementById("btn-view");
     const localhostReminder = document.getElementById("localhost-reminder");
-    const weatherCard = document.getElementById("weather-card");
-    if (weatherCard) weatherCard.style.zIndex = "2147483647";
     const isLibreWolf = /LibreWolf/i.test(navigator.userAgent);
     const isFileUrl = location.protocol === "file:";
     const isLocalhost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
@@ -323,7 +319,6 @@
     // Update Interactive Map / 360° Street View URL
     function updateMapFrame(lat, lon) {
       mapFrame.style.display = "block";
-      if (weatherCard) weatherCard.style.zIndex = "2147483647";
       if (viewMode === "streetview") {
         // Google Maps 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
@@ -803,7 +798,6 @@
       try { if (ytPlayer) { ytPlayer.stopVideo(); ytPlayer.destroy(); } } catch (e) {}
       ytWrap.style.display = "none";
       mapFrame.style.display = "block";
-      if (weatherCard) weatherCard.style.zIndex = "2147483647";
       // Show the map for the current location (same as original weather.htm)
       updateMapFrame(currentLat, currentLon);
       // View button now just toggles Street View / 3D map, as before
@@ -816,6 +810,7 @@
         videoId: YT_VIDEO_ID,
         playerVars: {
           autoplay: 1, mute: 1, controls: 0, showinfo: 0, rel: 0,
+          origin: (location.protocol === "http:" || location.protocol === "https:") ? location.origin : "https://mrc-is.github.io",
           modestbranding: 1, playsinline: 1, iv_load_policy: 3,
           disablekb: 1, fs: 0
           // No playlist / loop - live never ends (as in SGlive.htm)
@@ -823,24 +818,47 @@
         events: {
           onReady: (e) => { e.target.mute(); e.target.playVideo(); resizeYouTube(); },
           onStateChange: (e) => {
-            // YT.PlayerState.PLAYING = 1
-            if (e.data === 1) { ytPlaying = true; if (ytFallbackTimer) clearTimeout(ytFallbackTimer); }
+            // YT.PlayerState: -1 UNSTARTED, 0 ENDED, 1 PLAYING, 2 PAUSED, 3 BUFFERING, 5 CUED
+            // BUFFERING means it IS loading - do NOT treat as failure.
+            if (e.data === 1 || e.data === 3) { ytPlaying = true; if (ytFallbackTimer) clearTimeout(ytFallbackTimer); }
+            // Live stream ended / paused by YouTube - retry once, don't instantly fall back
+            if (e.data === 0 || e.data === 2) {
+              setTimeout(() => { try { if (!ytFailed && ytPlayer) ytPlayer.playVideo(); } catch (err) {} }, 2000);
+            }
           },
           // 2 = invalid param, 5 = HTML5 error, 100 = not found / private,
           // 101 / 150 = embedding disabled, 103 = unable to play
           onError: (e) => { fallbackToMap("YouTube player error " + (e.data ?? "unknown")); }
         }
       });
-      // Backup: if it never reaches PLAYING, treat as unable to play
+      // Backup: fail FAST when nothing is happening at all (no connection /
+      // no YouTube). Only wait long if it is actually BUFFERING - that
+      // already sets ytPlaying=true and cancels this timer.
+      // First check at 12s, retry once, final check 8s later = max ~20s dead wait.
       ytFallbackTimer = setTimeout(() => {
-        if (!ytPlaying) fallbackToMap("timeout - never started playing (error 103)");
-      }, 15000);
+        if (ytPlaying || ytFailed) return;
+        let state = null;
+        try { state = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
+        // 1 PLAYING, 3 BUFFERING = alive. -1 / 5 / 0 = not started - retry once.
+        if (state === 1 || state === 3) { ytPlaying = true; return; }
+        try { if (ytPlayer) ytPlayer.playVideo(); } catch (err) {}
+        ytFallbackTimer = setTimeout(() => {
+          let s2 = null;
+          try { s2 = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
+          if (!ytPlaying && s2 !== 1 && s2 !== 3) fallbackToMap("timeout - never started playing (error 103), state=" + s2);
+        }, 8000);
+      }, 12000);
     }
 
-    // If the YouTube API script itself fails to load / is blocked, fall back too
+    // If the YouTube API script itself fails to load / is blocked, fall back too.
+    // Only if NO player was ever created - a slow API load is not an error.
     setTimeout(() => {
-      if (typeof YT === "undefined" || !YT.Player) fallbackToMap("YouTube API failed to load");
-    }, 15000);
+      if (!ytPlayer && (typeof YT === "undefined" || !YT.Player)) fallbackToMap("YouTube API failed to load");
+    }, 10000);
+
+    // No internet at all? Don't wait for timeouts - go straight to map.
+    if (navigator.onLine === false) fallbackToMap("offline - no internet connection");
+    window.addEventListener("offline", () => fallbackToMap("went offline - no internet connection"));
 
     // View button: while YouTube is live, it switches to the map fallback manually.
     // Once on the map, it toggles Street View / 3D as in the original script.
