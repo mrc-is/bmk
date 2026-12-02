@@ -810,9 +810,6 @@
         videoId: YT_VIDEO_ID,
         playerVars: {
           autoplay: 1, mute: 1, controls: 0, showinfo: 0, rel: 0,
-          // NOTE: do NOT pass origin here - the IFrame API auto-detects
-          // location.origin. Passing it in playerVars caused the
-          // www-widgetapi.js postMessage origin-mismatch warnings.
           modestbranding: 1, playsinline: 1, iv_load_policy: 3,
           disablekb: 1, fs: 0
           // No playlist / loop - live never ends (as in SGlive.htm)
@@ -820,10 +817,9 @@
         events: {
           onReady: (e) => { e.target.mute(); e.target.playVideo(); resizeYouTube(); },
           onStateChange: (e) => {
-            // YT.PlayerState: -1 UNSTARTED, 0 ENDED, 1 PLAYING, 2 PAUSED, 3 BUFFERING, 5 CUED
-            // BUFFERING means it IS loading - do NOT treat as failure.
+            // -1 UNSTARTED, 0 ENDED, 1 PLAYING, 2 PAUSED, 3 BUFFERING, 5 CUED
+            // BUFFERING = still loading, NOT a failure.
             if (e.data === 1 || e.data === 3) { ytPlaying = true; if (ytFallbackTimer) clearTimeout(ytFallbackTimer); }
-            // Live stream ended / paused by YouTube - retry once, don't instantly fall back
             if (e.data === 0 || e.data === 2) {
               setTimeout(() => { try { if (!ytFailed && ytPlayer) ytPlayer.playVideo(); } catch (err) {} }, 2000);
             }
@@ -833,15 +829,13 @@
           onError: (e) => { fallbackToMap("YouTube player error " + (e.data ?? "unknown")); }
         }
       });
-      // Backup: fail FAST when nothing is happening at all (no connection /
-      // no YouTube). Only wait long if it is actually BUFFERING - that
-      // already sets ytPlaying=true and cancels this timer.
-      // First check at 12s, retry once, final check 8s later = max ~20s dead wait.
+      // Backup: fail FAST if nothing happens (no connection). BUFFERING already
+      // cancels this timer, so a slow-but-loading stream is NOT killed.
+      // Check at 12s, retry once, final check 8s later = max ~20s dead wait.
       ytFallbackTimer = setTimeout(() => {
         if (ytPlaying || ytFailed) return;
         let state = null;
         try { state = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
-        // 1 PLAYING, 3 BUFFERING = alive. -1 / 5 / 0 = not started - retry once.
         if (state === 1 || state === 3) { ytPlaying = true; return; }
         try { if (ytPlayer) ytPlayer.playVideo(); } catch (err) {}
         ytFallbackTimer = setTimeout(() => {
@@ -852,13 +846,12 @@
       }, 12000);
     }
 
-    // If the YouTube API script itself fails to load / is blocked, fall back too.
-    // Only if NO player was ever created - a slow API load is not an error.
+    // If the YouTube API script itself fails to load / is blocked, fall back too
     setTimeout(() => {
       if (!ytPlayer && (typeof YT === "undefined" || !YT.Player)) fallbackToMap("YouTube API failed to load");
     }, 10000);
 
-    // No internet at all? Don't wait for timeouts - go straight to map.
+    // No internet? Don't wait - go straight to map.
     if (navigator.onLine === false) fallbackToMap("offline - no internet connection");
     window.addEventListener("offline", () => fallbackToMap("went offline - no internet connection"));
 
