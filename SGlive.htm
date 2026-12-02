@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>WeatherNOW</title>
+  <title>WeatherNOW - FIXED-v2</title>
   <style>
     * {
       box-sizing: border-box;
@@ -793,13 +793,7 @@
       if (ytFailed) return;
       ytFailed = true;
       console.warn("YouTube background failed (" + reason + ") - reverting to map background");
-      // Show reason ON the card too - console.log is Info level and gets hidden by "Default levels"
-      try {
-        if (localhostReminder) {
-          localhostReminder.textContent = "YouTube fallback: " + reason;
-          localhostReminder.style.display = "block";
-        }
-      } catch (e) {}
+      try { if (localhostReminder) { localhostReminder.textContent = "YouTube fallback: " + reason; localhostReminder.style.display = "block"; } } catch (e) {}
       if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
       // Stop / destroy YouTube so it does not keep retrying behind the map
       try { if (ytPlayer) { ytPlayer.stopVideo(); ytPlayer.destroy(); } } catch (e) {}
@@ -836,7 +830,7 @@
           onError: (e) => { fallbackToMap("YouTube player error " + (e.data ?? "unknown")); }
         }
       });
-      // Backup: fail FAST if nothing happens. BUFFERING already cancels this timer.
+      // Fail FAST if nothing happens. BUFFERING already cancels this timer.
       // Check at 12s, retry once, final check 8s later = max ~20s dead wait.
       ytFallbackTimer = setTimeout(() => {
         if (ytPlaying || ytFailed) return;
