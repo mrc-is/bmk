@@ -327,7 +327,7 @@
 
     // Update Interactive Map / 360° Street View URL
     function updateMapFrame(lat, lon) {
-        const LABEL_YT = `<span style="color:#ff0000">\u{25B6}\u{FE0E}</span> YTube`;
+        const LABEL_YT = `<span style="color:#ff0000">\u{25B6}\u{FE0E}</span> CBD@SG`;
         const LABEL_3D   = "\u{1F5FA}\u{FE0F} 3D";
         const LABEL_360  = "\u{1F3D8}\u{FE0F} 360\u{00B0}";
       // Map stays HIDDEN while YouTube is alive - only fallbackToMap() shows it.
@@ -336,13 +336,13 @@
         // Google Maps 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
         btnView.textContent = LABEL_3D;
-        btnView.title = "Switch to 3D 🗺️ (next: " + (ytBlocked ? LABEL_360 : "CBD@Live") + ")";
+        btnView.title = "Switch to 3D 🗺️ (next: " + (ytBlocked ? LABEL_360 : "CBD@SG") + ")";
       } else {
         // 3D Satellite / Hybrid Map Embed
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
         // On 3D, next click goes BACK to YouTube - unless YouTube is really blocked, then back to 360°
         btnView.innerHTML = ytBlocked ? LABEL_360 : LABEL_YT;
-        btnView.title = ytBlocked ? "Switch to 360° Street View" : "Back to CBD@Live";
+        btnView.title = ytBlocked ? "Switch to 360° Street View" : "Back to CBD@SG";
       }
     }
 
