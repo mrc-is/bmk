@@ -87,7 +87,8 @@
       border: 1px solid rgba(148, 163, 184, 0.22);
       border-radius: 14px;
       padding: 14px 16px;
-      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48); transform: scale(0.8);transform-origin: top right;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+      transform: scale(0.8);transform-origin: top right;
     }
 
     .card-header {
@@ -328,21 +329,21 @@
     // Update Interactive Map / 360° Street View URL
     function updateMapFrame(lat, lon) {
         const LABEL_YT = `<span style="color:#ff0000">\u{25B6}\u{FE0E}</span> CBD@SG`;
-        const LABEL_3D   = "\u{1F5FA}\u{FE0F} 3D";
+        const LABEL_3D   = "3D\u{1F5FA}\u{FE0F}";
         const LABEL_360  = "\u{1F3D8}\u{FE0F} 360\u{00B0}";
-      // Map stays HIDDEN while YouTube is alive - only fallbackToMap() shows it.
+      // Map stays HIDDEN while ▶︎YTube is alive - only fallbackToMap() shows it.
       if (!ytFailed) { mapFrame.style.display = "none"; } else { mapFrame.style.display = "block"; }
       if (viewMode === "streetview") {
-        // Google Maps 360° Street View Panorama Embed
+        // 3D Google Map 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
         btnView.textContent = LABEL_3D;
-        btnView.title = "Switch to 3D 🗺️ (next: " + (ytBlocked ? LABEL_360 : "CBD@SG") + ")";
+        btnView.title = "3D Google Map (next: " + (ytBlocked ? "360° Street View" : "▶️CBD@SG") + ")";
       } else {
         // 3D Satellite / Hybrid Map Embed
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
-        // On 3D, next click goes BACK to YouTube - unless YouTube is really blocked, then back to 360°
+        // On 3D, next click goes BACK to YouTube - unless ▶︎YTube is really blocked, then back to 360°
         btnView.innerHTML = ytBlocked ? LABEL_360 : LABEL_YT;
-        btnView.title = ytBlocked ? "Switch to 360° Street View" : "Back to CBD@SG";
+        btnView.title = ytBlocked ? "360° Street View" : "▶️CBD@SG";
       }
     }
 
@@ -366,8 +367,8 @@
         else { const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t); }
       }
       btnView.textContent = "🏘️ 360°";
-      btnView.title = "Switch to 360° Street View";
-      if (locStatus && !locStatus.textContent.includes(" + YT")) locStatus.textContent += " + YT";
+      btnView.title = "360° Street View";
+      if (locStatus && !locStatus.textContent.includes(" + ▸YTube")) locStatus.textContent += " + ▸YTube";
       resizeYouTube();
     }
 
@@ -515,9 +516,9 @@
       if ("geolocation" in navigator) {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            // Only call it Precise if accuracy is actually good.
+            // Only call it Precise if accuracy is actually good.Threshold is 1000m
             // A rough Wi-Fi / IP fix should fall back to IP instead.
-            if (pos.coords.accuracy <= 100) {
+            if (pos.coords.accuracy <= 1000) {
               applyLocation(pos.coords.latitude, pos.coords.longitude, "Precise GPS", false);
             } else {
               fetchIpFallback();
