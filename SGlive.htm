@@ -243,6 +243,7 @@
       <div class="controls">
         <button id="btn-gps" class="btn-mini" title="Refresh Precise GPS">📍</button>
         <button id="btn-view" class="btn-mini" title="Switch to 360° Street View">🏘️ 360°</button>
+        <button id="btn-windy" class="btn-mini" title="Open Windy.com for this location">🌬️ Windy</button>
         <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
       </div>
     </div>
@@ -280,6 +281,7 @@
     const metricsDisplay = document.getElementById("metrics-display");
     const btnGps = document.getElementById("btn-gps");
     const btnView = document.getElementById("btn-view");
+    const btnWindy = document.getElementById("btn-windy");
     const localhostReminder = document.getElementById("localhost-reminder");
     const btnYtInfo = document.getElementById("btn-yt-info");
     if (btnYtInfo) btnYtInfo.addEventListener("click", () => { if (!localhostReminder) return; const showing = localhostReminder.style.display === "block"; localhostReminder.style.display = showing ? "none" : "block"; });
@@ -541,6 +543,15 @@
 
     // Button Event Listeners
     btnGps.addEventListener("click", requestPreciseGps);
+    if (btnWindy) btnWindy.addEventListener("click", () => {
+      // Windy centred on current GPS coords, opened as a popup window
+      const url = `https://www.windy.com/${currentLat.toFixed(4)}/${currentLon.toFixed(4)}?rain,${currentLat.toFixed(4)},${currentLon.toFixed(4)},11`;
+      const w = Math.min(1100, window.screen.width - 40);
+      const h = Math.min(750, window.screen.height - 40);
+      const left = Math.round((window.screen.width - w) / 2);
+      const top = Math.round((window.screen.height - h) / 2);
+      window.open(url, "windyPopup", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
+    });
     btnView.addEventListener("click", () => {
       // One button cycles: YouTube -> 360° Street View -> 3D Map -> back to YouTube
       // If YouTube is really blocked (real error), it cycles only 360° <-> 3D.
