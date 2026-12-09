@@ -160,6 +160,23 @@
       line-height: 1.2;
     }
 
+    /* Active YouTube Stream Box */
+    #yt-stream-box {
+      margin-top: 6px;
+      margin-bottom: 8px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      font-size: 11px;
+      font-weight: 600;
+      color: #f8fafc;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .btn-mini:hover {
       background: rgba(51, 65, 85, 0.95);
       border-color: rgba(148, 163, 184, 0.45);
@@ -248,6 +265,9 @@
       </div>
     </div>
 
+    <!-- Box showing active YouTube ID + location label -->
+    <div id="yt-stream-box">(-PWMxjBgr0k) -CNA</div>
+
     <div class="weather-body">
       <div id="temp-display" class="temp-main">--°C</div>
       <div class="weather-details">
@@ -279,6 +299,7 @@
     const tempDisplay = document.getElementById("temp-display");
     const condDisplay = document.getElementById("cond-display");
     const metricsDisplay = document.getElementById("metrics-display");
+    const ytStreamBox = document.getElementById("yt-stream-box");
     const btnGps = document.getElementById("btn-gps");
     const btnView = document.getElementById("btn-view");
     const btnWindy = document.getElementById("btn-windy");
@@ -359,7 +380,7 @@
       ytWrap.style.display = "block";
       try { applyDayNightTint(); } catch (e) {}
       // Player still exists (manual switch only paused it) -> just resume
-      if (ytPlayer) { try { ytPlayer.playVideo(); } catch (e) {} }
+      if (ytPlayer) { try { ytPlayer.playVideo(); } catch (e) {} updateStreamBox(YT_STREAMS[currentYtIndex].id); startYtRotation(); }
       else {
         // Player was destroyed by a real error - recreate the <div> + player
         if (!document.getElementById("yt-player")) {
@@ -906,7 +927,15 @@
     // 2 / 5 / 100 / 101 / 150 (101/150 = embedding disabled, the
     // usual cause of "unable to play") and we treat any of them,
     // plus a "never started playing" timeout, as error 103 -> fallback.
-    const YT_VIDEO_ID = "5pivYJ8g3V0"; // from SGlive.htm - change this to swap stream
+    // One source of truth: ID + its label. To add a stream, add one line here only.
+    const YT_STREAMS = [
+      { id: "-PWMxjBgr0k", label: "-CNA" },
+      { id: "JE5E5p8ACCQ", label: "-TGPagar" },
+      { id: "5pivYJ8g3V0", label: "-CBD" }
+    ];
+    const YT_VIDEO_ID = YT_STREAMS[0].id; // first stream, for backwards compat
+    let currentYtIndex = 0;
+    let ytRotateTimer = null;
     let ytPlayer = null;
     let ytFailed = false;
     let ytPlaying = false;
@@ -916,6 +945,29 @@
     let ytLastError = "";
 
     const ytWrap = document.getElementById("yt-wrap");
+
+    function updateStreamBox(videoId) {
+      if (!ytStreamBox) return;
+      const stream = YT_STREAMS.find(s => s.id === videoId);
+      ytStreamBox.textContent = `ID:${videoId} ${stream ? stream.label : "-..-"}`;
+    }
+    function stopYtRotation() {
+      if (ytRotateTimer) { clearInterval(ytRotateTimer); ytRotateTimer = null; }
+    }
+    function switchToNextYtId() {
+      if (ytFailed || ytBlocked || bgMode !== "youtube") return;
+      currentYtIndex = (currentYtIndex + 1) % YT_STREAMS.length;
+      const next = YT_STREAMS[currentYtIndex];
+      updateStreamBox(next.id);
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        try { ytPlaying = false; ytPlayer.loadVideoById(next.id); ytPlayer.mute(); ytPlayer.playVideo(); } catch (e) {}
+      }
+    }
+    function startYtRotation() {
+      stopYtRotation();
+      if (ytFailed || ytBlocked || bgMode !== "youtube") return;
+      ytRotateTimer = setInterval(switchToNextYtId, 10000); // every 10s
+    }
 
     // Cover-resize from SGlive.htm: 16:9 video fills screen, cropped like background-size: cover
     function resizeYouTube() {
@@ -934,6 +986,7 @@
       if (ytFailed && !isManual) { ytBlocked = true; updateMapFrame(currentLat, currentLon); return; }
       if (ytFailed) return;
       ytFailed = true;
+      stopYtRotation();
       // Manual switch (button) is NOT an error: no ⚠️, YouTube stays alive so we can go back.
       // Real error: mark blocked, show ⚠️, destroy player so it stops retrying behind the map.
       if (!isManual) {
@@ -962,8 +1015,9 @@
     }
 
     function onYouTubeIframeAPIReady() {
+      updateStreamBox(YT_STREAMS[currentYtIndex].id);
       ytPlayer = new YT.Player("yt-player", {
-        videoId: YT_VIDEO_ID,
+        videoId: YT_STREAMS[currentYtIndex].id,
         playerVars: {
           autoplay: 1, mute: 1, controls: 0, showinfo: 0, rel: 0,
           modestbranding: 1, playsinline: 1, iv_load_policy: 3,
@@ -971,11 +1025,11 @@
           // No playlist / loop - live never ends (as in SGlive.htm)
         },
         events: {
-          onReady: (e) => { e.target.mute(); e.target.playVideo(); resizeYouTube(); },
+          onReady: (e) => { e.target.mute(); e.target.playVideo(); resizeYouTube(); updateStreamBox(YT_STREAMS[currentYtIndex].id); startYtRotation(); },
           onStateChange: (e) => {
             // -1 UNSTARTED, 0 ENDED, 1 PLAYING, 2 PAUSED, 3 BUFFERING, 5 CUED
             // BUFFERING = still loading, NOT a failure.
-            if (e.data === 1 || e.data === 3) { ytPlaying = true; if (ytFallbackTimer) clearTimeout(ytFallbackTimer); }
+            if (e.data === 1 || e.data === 3) { ytPlaying = true; if (ytFallbackTimer) clearTimeout(ytFallbackTimer); updateStreamBox(YT_STREAMS[currentYtIndex].id); }
             if (e.data === 0 || e.data === 2) {
               setTimeout(() => { try { if (!ytFailed && ytPlayer) ytPlayer.playVideo(); } catch (err) {} }, 2000);
             }
@@ -1015,6 +1069,7 @@
 
     // Boot
     document.addEventListener("DOMContentLoaded", () => {
+      updateStreamBox(YT_STREAMS[currentYtIndex].id);
       initParticles();
       requestAnimationFrame(renderFrame);
       requestPreciseGps();
