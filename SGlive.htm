@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>ᵂᵉᵃᵗʰᵉʳ</title>
   <link rel="icon" href="https://lh3.googleusercontent.com/ogw/AF2bZyidqH4esdncaBHwNvkXhLZj9YtUeO4joYzwsxt3X-Hi2Po=s64-c-mo"> 
 </head>
@@ -21,7 +22,7 @@
       color: #f8fafc;
     }
 
-    /* Fullscreen YouTube Live Background (default) - from SGlive.htm */
+    /* Fullscreen YouTube Live Background (default) */
     #yt-wrap {
       position: fixed;
       inset: 0;
@@ -30,6 +31,7 @@
       background: #000;
       overflow: hidden;
       z-index: 1;
+      visibility: hidden;
     }
     #yt-wrap iframe {
       position: absolute;
@@ -53,7 +55,7 @@
       display: none;
     }
 
-    /* Day / Night tint over the map - no animation, just a tint */
+    /* Day / Night tint over the map */
     #day-night-tint {
       position: fixed;
       inset: 0;
@@ -88,7 +90,8 @@
       border-radius: 14px;
       padding: 14px 16px;
       box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
-      transform: scale(0.8);transform-origin: top right;
+      transform: scale(0.8);
+      transform-origin: top right;
     }
 
     .card-header {
@@ -162,6 +165,7 @@
 
     /* Active YouTube Stream Box */
     #yt-stream-box {
+      display: none;
       margin-top: 6px;
       margin-bottom: 8px;
       padding: 6px 10px;
@@ -226,12 +230,12 @@
 </head>
 <body>
 
-  <!-- YouTube Live Background (default) - from SGlive.htm -->
+  <!-- YouTube Live Background (default) -->
   <div id="yt-wrap">
     <div id="yt-player"></div>
   </div>
 
-  <!-- Fallback: 360° Street View / 3D Map Frame (shown only if YouTube errors) -->
+  <!-- Fallback: 360° Street View / 3D Map Frame -->
   <iframe
     id="map-frame"
     src="about:blank"
@@ -247,7 +251,7 @@
   <!-- Fullscreen Weather Animation Overlay -->
   <canvas id="weather-fx-canvas"></canvas>
 
-  <!-- Compact Top-Right Weather Card (Always Visible, Automatic FX Only) -->
+  <!-- Compact Top-Right Weather Card -->
   <div id="weather-card">
     <div class="card-header">
       <div class="loc-info">
@@ -266,7 +270,7 @@
     </div>
 
     <!-- Box showing active YouTube ID + location label -->
-    <div id="yt-stream-box">(-PWMxjBgr0k) -CNA</div>
+    <div id="yt-stream-box"></div>
 
     <div class="weather-body">
       <div id="temp-display" class="temp-main">--°C</div>
@@ -288,7 +292,7 @@
     let windSpeedKmh = 8;
     let precipProb = null, cloudCover = null, visibilityM = null;
     let fxIntensity = 0.5;
-    let snowDrifts = []; // snow pile-up at taskbar: one height per 10px column // NEW tweaks: PoP %, cloud %, visibility m
+    let snowDrifts = [];
 
     // DOM Elements
     const mapFrame = document.getElementById("map-frame");
@@ -305,28 +309,51 @@
     const btnWindy = document.getElementById("btn-windy");
     const localhostReminder = document.getElementById("localhost-reminder");
     const btnYtInfo = document.getElementById("btn-yt-info");
-    if (btnYtInfo) btnYtInfo.addEventListener("click", () => { if (!localhostReminder) return; const showing = localhostReminder.style.display === "block"; localhostReminder.style.display = showing ? "none" : "block"; });
+
+    if (btnYtInfo) {
+      btnYtInfo.addEventListener("click", () => {
+        if (!localhostReminder) return;
+        const showing = localhostReminder.style.display === "block";
+        localhostReminder.style.display = showing ? "none" : "block";
+      });
+    }
+
     const isLibreWolf = /LibreWolf/i.test(navigator.userAgent);
     const isFileUrl = location.protocol === "file:";
     const isLocalhost = location.hostname === "localhost" || location.hostname === "127.0.0.1";
+
+    function safeGetSessionItem(key) {
+      try { return sessionStorage.getItem(key); } catch (e) { return null; }
+    }
+
+    function safeSetSessionItem(key, value) {
+      try { sessionStorage.setItem(key, value); } catch (e) {}
+    }
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
     async function maybeShowSwitchReminder(gpsFailed) {
       if (!gpsFailed) return;
-      // Chrome + file:// + GPS not precise -> pop up + auto-redirect to localhost, but only ONCE
-      // Guard 1: don't loop - if we already redirected once in this tab, just show reminder
-      // Guard 2: don't redirect if server is not running, or you'd land on "connection refused"
       if (isFileUrl && !isLibreWolf && !window.isSecureContext) {
         if (localhostReminder) {
           localhostReminder.textContent = "GPS not precise on file:// - trying to switch to localhost...";
           localhostReminder.style.display = "block";
         }
-        if (sessionStorage.getItem("gpsRedirected") === "1") {
+        if (safeGetSessionItem("gpsRedirected") === "1") {
           if (localhostReminder) localhostReminder.textContent = "GPS still not precise. Switch on localhost: double-click shotcut (GPSswitch)";
           return;
         }
-        // Check if localhost server is actually running first
         let serverUp = false;
         try {
-          await fetch("http://localhost:8000/weather.htm", { method: "HEAD", mode: "no-cors", cache: "no-store" });
+          await fetchWithTimeout("http://localhost:8000/weather.htm", { method: "HEAD", mode: "no-cors", cache: "no-store" }, 2500);
           serverUp = true;
         } catch (e) { serverUp = false; }
         if (!serverUp) {
@@ -335,11 +362,10 @@
           return;
         }
         alert("GPS not precise on file://.\n\nRedirecting to http://localhost:8000/weather.htm for Precise GPS...");
-        sessionStorage.setItem("gpsRedirected", "1");
+        safeSetSessionItem("gpsRedirected", "1");
         location.href = "http://localhost:8000/weather.htm";
         return;
       } else if (isLocalhost && isLibreWolf) {
-        // LibreWolf: do NOT redirect to localhost - you're already there and it blocks GPS. Just alert + reminder to use file://
         alert("GPS not precise on localhost in LibreWolf.\n\nAllow location manually via Settings.");
         if (localhostReminder) {
           localhostReminder.textContent = "LibreWolf blocks GPS on localhost.\n\nAllow location manually via Settings";
@@ -347,47 +373,77 @@
         }
       }
     }
-    function hideSwitchReminder() { if (localhostReminder) localhostReminder.style.display = "none"; }
 
-    // Update Interactive Map / 360° Street View URL
+    function hideSwitchReminder() {
+      if (localhostReminder) localhostReminder.style.display = "none";
+    }
+
     function updateMapFrame(lat, lon) {
-        const LABEL_YT = `<span style="color:#ff0000">\u{25B6}\u{FE0E}</span> CBD@SG`;
-        const LABEL_3D   = "3D\u{1F5FA}\u{FE0F}";
-        const LABEL_360  = "\u{1F3D8}\u{FE0F} 360\u{00B0}";
-      // Map stays HIDDEN while ▶︎YTube is alive - only fallbackToMap() shows it.
+      const LABEL_YT = `<span style="color:#ff0000">\u{25B6}\u{FE0E}</span> CBD@SG`;
+      const LABEL_3D   = "3D\u{1F5FA}\u{FE0F}";
+      const LABEL_360  = "\u{1F3D8}\u{FE0F} 360\u{00B0}";
       if (!ytFailed) { mapFrame.style.display = "none"; } else { mapFrame.style.display = "block"; }
       if (viewMode === "streetview") {
-        // 3D Google Map 360° Street View Panorama Embed
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
         btnView.textContent = LABEL_3D;
         btnView.title = "3D Google Map (next: " + (ytBlocked ? "360° Street View" : "▶️CBD@SG") + ")";
       } else {
-        // 3D Satellite / Hybrid Map Embed
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
-        // On 3D, next click goes BACK to YouTube - unless ▶︎YTube is really blocked, then back to 360°
         btnView.innerHTML = ytBlocked ? LABEL_360 : LABEL_YT;
         btnView.title = ytBlocked ? "360° Street View" : "▶️CBD@SG";
       }
     }
 
-  btnView.innerHTML = `<span style="display:inline-block;width:20px;line-height:14px;text-align:center;background:#f00;color:#fff;border-radius:4px;font-size:9px;vertical-align:middle;margin-right:5px">&#9654;&#xFE0E;</span>YTube`;
-  
-    // Back to YouTube: re-show the player, resume it, or recreate it if a real error destroyed it
-    function restoreYouTube() {
+    btnView.innerHTML = `<span style="display:inline-block;width:20px;line-height:14px;text-align:center;background:#f00;color:#fff;border-radius:4px;font-size:9px;vertical-align:middle;margin-right:5px">&#9654;&#xFE0E;</span>YTube`;
+
+    async function restoreYouTube() {
+      if (!navigator.onLine) return;
+      if (location.protocol === "file:" || location.origin === "null") {
+        fallbackToMap("YouTube embed blocked on file:// (Error 153) - use localhost");
+        return;
+      }
+      clearOfflineGraceTimer();
+
+      // Fast parallel check (~300ms-2s) before tearing down the map
+      const firstWorkingIdx = await checkAllStreamsFast();
+      if (firstWorkingIdx === -1) {
+        console.warn("YouTube links still down/blocked during recovery check - staying on map for another 15 mins.");
+        return;
+      }
+
+      currentYtIndex = firstWorkingIdx;
       ytFailed = false;
+      ytBlocked = false;
+      ytPlaying = false;
+      consecutiveStreamErrors = 0;
       bgMode = "youtube";
       mapFrame.style.display = "none";
-      ytWrap.style.display = "block";
+      if (ytWrap) {
+        ytWrap.style.visibility = "hidden";
+        ytWrap.style.display = "block";
+      }
+      if (btnYtInfo) btnYtInfo.style.display = "none";
+      hideSwitchReminder();
       try { applyDayNightTint(); } catch (e) {}
-      // Player still exists (manual switch only paused it) -> just resume
-      if (ytPlayer) { try { ytPlayer.playVideo(); } catch (e) {} updateStreamBox(YT_STREAMS[currentYtIndex].id); startYtRotation(); }
-      else {
-        // Player was destroyed by a real error - recreate the <div> + player
+
+      if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
+        try {
+          ytPlayer.loadVideoById(YT_STREAMS[currentYtIndex].id);
+          ytPlayer.mute();
+          ytPlayer.playVideo();
+          updateStreamBox(YT_STREAMS[currentYtIndex].id);
+          startYtRotation();
+          armPlaybackCheck();
+        } catch (e) {}
+      } else {
         if (!document.getElementById("yt-player")) {
           const d = document.createElement("div"); d.id = "yt-player"; ytWrap.appendChild(d);
         }
-        if (typeof YT !== "undefined" && YT.Player) onYouTubeIframeAPIReady();
-        else { const t = document.createElement("script"); t.src = "https://www.youtube.com/iframe_api"; document.head.appendChild(t); }
+        if (typeof YT !== "undefined" && YT.Player) {
+          onYouTubeIframeAPIReady();
+        } else {
+          loadYouTubeApiScript();
+        }
       }
       btnView.textContent = "🏘️ 360°";
       btnView.title = "360° Street View";
@@ -395,7 +451,6 @@
       resizeYouTube();
     }
 
-    // Map WMO Weather Code to Condition Label & Automatic FX Mode
     function intensityForCode(code) {
       switch (code) {
         case 51: case 56: return 0.25;
@@ -410,7 +465,6 @@
       }
     }
 
-    // Full Open-Meteo WMO table - label + FX only, density tweaks live in initParticles/renderFrame
     function parseWeatherCode(code, isDay, precip = null) {
       const noRain = () => ({ label: "Cloudy - No Rain Now", fx: "clear" });
       const noSnow = () => ({ label: "Cloudy - No Snow Now", fx: "clear" });
@@ -448,12 +502,10 @@
       }
     }
 
-    // Tint helper: YouTube stays clear day + night; map gets day/night tint + dimming
     function applyDayNightTint() {
       const onMap = (typeof bgMode !== "undefined" && bgMode !== "youtube") || (typeof ytFailed !== "undefined" && ytFailed);
       if (isDaytime || !onMap) {
         mapFrame.style.filter = "none";
-        // Keep a barely-there warm tint on the map in daytime, none over YouTube
         dayNightTint.style.background = onMap ? "rgba(255, 220, 130, 0.05)" : "rgba(0, 0, 0, 0)";
       } else {
         mapFrame.style.filter = "brightness(0.55) contrast(1.05) saturate(0.85)";
@@ -461,11 +513,10 @@
       }
     }
 
-    // Fetch Live Weather from Open-Meteo
     async function fetchWeather(lat, lon) {
       try {
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,relative_humidity_2m,is_day,weather_code,wind_speed_10m,precipitation,precipitation_probability,cloud_cover,visibility&timezone=auto`;
-        const res = await fetch(url);
+        const res = await fetchWithTimeout(url, {}, 5000);
         const data = await res.json();
         const cur = data.current;
 
@@ -474,7 +525,6 @@
         windSpeedKmh = cur.wind_speed_10m || 0;
         isDaytime = cur.is_day === 1;
 
-        // Day / Night tint ONLY on the map - never over YouTube (tint sits above YT at z-index 2 and made night video look murky)
         applyDayNightTint();
 
         const precip = cur.precipitation ?? null;
@@ -487,7 +537,6 @@
 
         tempDisplay.textContent = `${temp}°C`;
         condDisplay.textContent = parsed.label;
-        // Metrics: H humidity, W wind, P precip mm, PoP chance, C cloud cover, Vis visibility
         const visTxt = visibilityM !== null ? (visibilityM >= 1000 ? ` · Vis: ${(visibilityM / 1000).toFixed(1)}km` : ` · Vis: ${Math.round(visibilityM)}m`) : ``;
         metricsDisplay.textContent = `Hum: ${humidity}% · Wind: ${windSpeedKmh.toFixed(1)} km/h` + (precip !== null ? ` · Precip: ${precip.toFixed(1)}mm` : ``) + (precipProb !== null ? ` · RainProb: ${Math.round(precipProb)}%` : ``) + (cloudCover !== null ? ` · Cloud: ${Math.round(cloudCover)}%` : ``) + visTxt;
 
@@ -497,7 +546,6 @@
       }
     }
 
-    // Apply Coordinates to Map + Weather
     function applyLocation(lat, lon, label, isFallback = false) {
       currentLat = lat;
       currentLon = lon;
@@ -508,7 +556,6 @@
       fetchWeather(lat, lon);
     }
 
-    // IP Geolocation Fallback - works even when browser GPS is blocked
     async function fetchIpFallback() {
       await maybeShowSwitchReminder(true);
       const apis = [
@@ -517,7 +564,7 @@
       ];
       for (const url of apis) {
         try {
-          const res = await fetch(url);
+          const res = await fetchWithTimeout(url, {}, 4000);
           const data = await res.json();
           const lat = data.latitude ?? data.lat;
           const lon = data.longitude ?? data.lon;
@@ -530,7 +577,6 @@
       applyLocation(currentLat, currentLon, "Default Location", true);
     }
 
-    // High-Accuracy GPS Request on Default
     function requestPreciseGps() {
       locStatus.textContent = "Acquiring GPS...";
       statusDot.className = "status-dot";
@@ -539,8 +585,6 @@
       if ("geolocation" in navigator) {
         navigator.geolocation.getCurrentPosition(
           (pos) => {
-            // Only call it Precise if accuracy is actually good.Threshold is 1000m
-            // A rough Wi-Fi / IP fix should fall back to IP instead.
             if (pos.coords.accuracy <= 1000) {
               applyLocation(pos.coords.latitude, pos.coords.longitude, "Precise GPS", false);
             } else {
@@ -562,10 +606,8 @@
       }
     }
 
-    // Button Event Listeners
     btnGps.addEventListener("click", requestPreciseGps);
     if (btnWindy) btnWindy.addEventListener("click", () => {
-      // Windy centred on current GPS coords, opened as a popup window
       const url = `https://www.windy.com/${currentLat.toFixed(4)}/${currentLon.toFixed(4)}?rain,${currentLat.toFixed(4)},${currentLon.toFixed(4)},11`;
       const w = Math.min(1100, window.screen.width - 40);
       const h = Math.min(750, window.screen.height - 40);
@@ -574,11 +616,8 @@
       window.open(url, "windyPopup", `width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes`);
     });
     btnView.addEventListener("click", () => {
-      // One button cycles: YouTube -> 360° Street View -> 3D Map -> back to YouTube
-      // If YouTube is really blocked (real error), it cycles only 360° <-> 3D.
       if (bgMode === "youtube") { viewMode = "streetview"; fallbackToMap("manual switch to map", true); return; }
       if (bgMode === "streetview") { bgMode = "3dmap"; viewMode = "3dmap"; updateMapFrame(currentLat, currentLon); return; }
-      // bgMode === "3dmap"
       if (ytBlocked) { bgMode = "streetview"; viewMode = "streetview"; updateMapFrame(currentLat, currentLon); return; }
       restoreYouTube();
     });
@@ -599,7 +638,7 @@
 
     let particles = [];
     let splashes = [];
-    let splashDrops = []; // droplets that jump up off the taskbar line
+    let splashDrops = [];
     let fogBanks = [];
     let lightningBolts = [];
     let flashOpacity = 0;
@@ -609,14 +648,13 @@
       particles = [];
       splashes = [];
       splashDrops = [];
-      snowDrifts = new Array(Math.ceil(width / 10) + 1).fill(0); // fresh drift, one height per 10px column
+      snowDrifts = new Array(Math.ceil(width / 10) + 1).fill(0);
       fogBanks = [];
       lightningBolts = [];
       flashOpacity = 0;
 
       if (currentFx === "rain" || currentFx === "storm") {
-        // TWEAK PoP: denser rain/storm when chance is high, sparser when low (no new branch)
-        const popF = precipProb !== null ? (0.55 + (precipProb / 100) * 0.75) : 1; // 0.55x @ 0% -> 1.30x @ 100%
+        const popF = precipProb !== null ? (0.55 + (precipProb / 100) * 0.75) : 1;
         const intF = 0.45 + fxIntensity * 0.90;
         const count = Math.round((currentFx === "storm" ? 320 : 180) * popF * intF);
         for (let i = 0; i < count; i++) {
@@ -631,7 +669,6 @@
           });
         }
       } else if (currentFx === "snow") {
-        // TWEAK PoP: same scaling for snow
         const count = Math.round(160 * (precipProb !== null ? (0.55 + (precipProb / 100) * 0.75) : 1) * (0.45 + fxIntensity * 0.90));
         for (let i = 0; i < count; i++) {
           const z = Math.random();
@@ -652,12 +689,10 @@
             y: height * (0.25 + Math.random() * 0.65),
             radius: 260 + Math.random() * 320,
             vx: (0.15 + Math.random() * 0.35) * (i % 2 === 0 ? 1 : -1),
-            // TWEAK Visibility: low visibility = thicker fog banks (existing mist branch only)
             opacity: (0.08 + Math.random() * 0.08) * (visibilityM !== null && visibilityM < 10000 ? (1 + Math.max(0, (5000 - visibilityM) / 5000) * 1.6) : 1)
           });
         }
       } else {
-        // Clear Day Sun Motes / Clear Night Starlight Motes
         const count = isDaytime ? 55 : 75;
         for (let i = 0; i < count; i++) {
           particles.push({
@@ -667,7 +702,6 @@
             vx: (Math.random() - 0.5) * 0.25,
             vy: isDaytime ? -0.15 - Math.random() * 0.25 : (Math.random() - 0.5) * 0.08,
             phase: Math.random() * Math.PI * 2,
-            // TWEAK Cloud cover: cloudier = dimmer / fewer-feeling motes (existing clear branch only)
             opacity: (0.25 + Math.random() * 0.55) * (cloudCover !== null ? Math.max(0.25, 1 - cloudCover / 130) : 1)
           });
         }
@@ -686,7 +720,6 @@
         const nextY = curY + 22 + Math.random() * 32;
         segments.push({ x1: curX, y1: curY, x2: nextX, y2: nextY, width: 2.6 });
 
-        // Occasional side branch
         if (Math.random() < 0.28) {
           let bx = nextX;
           let by = nextY;
@@ -708,8 +741,6 @@
 
     function renderFrame(now) {
       ctx.clearRect(0, 0, width, height);
-      // TWEAK Visibility: thin haze wash over whatever FX is already running (not a new branch).
-      // Only when visibility is really low: < 2000m, fades in as visibility drops.
       if (visibilityM !== null && visibilityM < 2000) {
         const haze = Math.min(0.22, (2000 - visibilityM) / 2000 * 0.22);
         ctx.fillStyle = isDaytime ? `rgba(226, 232, 240, ${haze})` : `rgba(148, 163, 184, ${haze})`;
@@ -719,13 +750,11 @@
       const windTilt = Math.min(Math.max(windSpeedKmh * 0.14, 1.5), 9);
 
       if (currentFx === "rain" || currentFx === "storm") {
-        // Subtle atmospheric storm tint
         if (currentFx === "storm") {
           ctx.fillStyle = "rgba(10, 15, 28, 0.18)";
           ctx.fillRect(0, 0, width, height);
         }
 
-        // Rain streaks
         ctx.lineCap = "round";
         for (const p of particles) {
           const dx = -windTilt * (0.6 + p.z * 0.6);
@@ -742,18 +771,17 @@
           p.y += p.speed;
 
           if (p.y > height) {
-            // Hit the taskbar line (bottom edge) - big ring + droplets that jump up
             if (splashes.length < 120) {
               splashes.push({ x: p.x, y: height - 2, r: 2, maxR: (12 + fxIntensity * 16) + p.z * (10 + fxIntensity * 16), alpha: 0.55 + fxIntensity * 0.35 });
             }
             if (splashDrops.length < 180) {
-              const n = Math.round(1 + fxIntensity * 2) + Math.floor(Math.random() * 3); // light = 1-3, heavy = 3-5
+              const n = Math.round(1 + fxIntensity * 2) + Math.floor(Math.random() * 3);
               for (let d = 0; d < n; d++) {
                 splashDrops.push({
                   x: p.x + (Math.random() - 0.5) * 10,
                   y: height - 2,
                   vx: (Math.random() - 0.5) * 3.2 - windTilt * 0.15,
-                  vy: -(4.5 + Math.random() * 6.5 + p.z * 3), // jump up 30-90px
+                  vy: -(4.5 + Math.random() * 6.5 + p.z * 3),
                   r: 1.2 + Math.random() * 1.8,
                   alpha: 0.9
                 });
@@ -764,7 +792,6 @@
           }
         }
 
-        // Ground splash ripples - big, on the taskbar line
         for (let i = splashes.length - 1; i >= 0; i--) {
           const s = splashes[i];
           ctx.strokeStyle = `rgba(186, 230, 253, ${s.alpha})`;
@@ -778,7 +805,6 @@
           if (s.alpha <= 0 || s.r >= s.maxR) splashes.splice(i, 1);
         }
 
-        // Splash droplets jumping up from the taskbar, then falling back down
         for (let i = splashDrops.length - 1; i >= 0; i--) {
           const d = splashDrops[i];
           ctx.fillStyle = `rgba(186, 230, 253, ${d.alpha})`;
@@ -786,14 +812,13 @@
           ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
           ctx.fill();
 
-          d.vy += 0.45; // gravity
+          d.vy += 0.45;
           d.x += d.vx;
           d.y += d.vy;
           d.alpha -= 0.012;
           if (d.y >= height - 1 || d.alpha <= 0) splashDrops.splice(i, 1);
         }
 
-        // Lightning & Cloud Flash for Thunderstorms
         if (currentFx === "storm") {
           if (now >= nextLightningTime) {
             spawnLightning();
@@ -841,17 +866,15 @@
           ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
           ctx.fill();
 
-          // Land on the drift (taskbar line) - pile up like rain splashes do
           const di = Math.max(0, Math.min(snowDrifts.length - 1, Math.floor(p.x / 10)));
           if (p.y >= height - (snowDrifts[di] || 0) - p.radius) {
-            snowDrifts[di] = Math.min(30, (snowDrifts[di] || 0) + 0.05 + p.radius * 0.045 + fxIntensity * 0.03); // heavy snow piles faster
+            snowDrifts[di] = Math.min(30, (snowDrifts[di] || 0) + 0.05 + p.radius * 0.045 + fxIntensity * 0.03);
             p.y = -10;
             p.x = Math.random() * width;
           }
           if (p.x < -10) p.x = width + 10;
           if (p.x > width + 10) p.x = -10;
         }
-        // Draw the drift + slow melt so it never grows forever
         for (let i = 0; i < snowDrifts.length; i++) snowDrifts[i] *= 0.9998;
         ctx.fillStyle = "rgba(248, 250, 252, 0.95)";
         ctx.beginPath();
@@ -860,7 +883,6 @@
         ctx.lineTo(width, height);
         ctx.closePath();
         ctx.fill();
-        // Lumpy top edge - little bumps so it looks like snow, not a flat bar
         ctx.fillStyle = "rgba(255, 255, 255, 0.9)";
         for (let i = 0; i < snowDrifts.length; i += 2) {
           if (snowDrifts[i] > 1) { ctx.beginPath(); ctx.arc(i * 10 + 5, height - snowDrifts[i], 2 + (i % 3), 0, Math.PI * 2); ctx.fill(); }
@@ -881,7 +903,6 @@
           ctx.fill();
         }
       } else {
-        // Clear Day Sunbeams + Warm Motes OR Clear Night Twinkling Stars
         if (isDaytime) {
           const sunGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, Math.max(width, height) * 0.55);
           sunGrad.addColorStop(0, "rgba(254, 240, 138, 0.14)");
@@ -917,59 +938,150 @@
       requestAnimationFrame(renderFrame);
     }
 
-
     // =========================================================
-    // YouTube Live Background (from SGlive.htm) + Fallback to Map
+    // YouTube Live Background + Fast Parallel Check + 15m Recovery
     // =========================================================
-    // SGlive used a plain youtube-nocookie iframe, which CANNOT report
-    // error 103 ("unable to play") - cross-origin iframes hide it.
-    // So this uses the YouTube IFrame API instead: onError fires with
-    // 2 / 5 / 100 / 101 / 150 (101/150 = embedding disabled, the
-    // usual cause of "unable to play") and we treat any of them,
-    // plus a "never started playing" timeout, as error 103 -> fallback.
-    // One source of truth: ID + its label. To add a stream, add one line here only.
     const YT_STREAMS = [
       { id: "-PWMxjBgr0k", label: "-CNA" },
-      { id: "JE5E5p8ACCQ", label: "-TGPagar" },
-      { id: "5pivYJ8g3V0", label: "-CBD" }
+      { id: "JE5E5p8ACCQ", label: "-TGPagar1" },
+      { id: "uDdGLd5ML8s", label: "-TGPagar2" },
+      { id: "5pivYJ8g3V0", label: "-CBD1" },
+      { id: "jGK19cpq4M0", label: "-CBD2" },
+      { id: "SxzLPHGBkIc", label: "-WLD1" },
+      { id: "kJItg6lV6v8", label: "-WLD2" }
     ];
-    const YT_VIDEO_ID = YT_STREAMS[0].id; // first stream, for backwards compat
+    const OFFLINE_GRACE_MS = 8000;          // 8s grace for brief network drops
+    const RECOVERY_INTERVAL_MS = 900000;    // 15 minutes (15 * 60 * 1000)
+    const STREAM_PROBE_TIMEOUT_MS = 2000;   // 2s max parallel check for all YouTube links
+
     let currentYtIndex = 0;
+    let consecutiveStreamErrors = 0;
     let ytRotateTimer = null;
     let ytPlayer = null;
     let ytFailed = false;
     let ytPlaying = false;
     let ytFallbackTimer = null;
-    let bgMode = "youtube"; // "youtube" | "streetview" | "3dmap" - the one button cycles through these
-    let ytBlocked = false;  // true ONLY on a real YouTube error (e.g. 153) - then YT is skipped in the cycle
-    let ytLastError = "";
+    let offlineGraceTimer = null;
+    let ytRecoveryTimer = null;
+    let manualMapSwitch = false;
+    let bgMode = "youtube";
+    let ytBlocked = false;
 
     const ytWrap = document.getElementById("yt-wrap");
 
+    // Fast parallel check (< 2s) across all YouTube stream links
+    async function checkSingleStreamFast(videoId) {
+      const oembedUrl = `https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${encodeURIComponent(videoId)}&format=json`;
+      try {
+        const res = await fetchWithTimeout(oembedUrl, { cache: "no-store" }, STREAM_PROBE_TIMEOUT_MS);
+        return res.ok;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    // Returns index of first reachable stream, or -1 if ALL streams are down/blocked
+    async function checkAllStreamsFast() {
+      if (!navigator.onLine) return -1;
+      const results = await Promise.all(YT_STREAMS.map(s => checkSingleStreamFast(s.id)));
+      return results.findIndex(ok => ok === true);
+    }
+
+    function clearOfflineGraceTimer() {
+      if (offlineGraceTimer) {
+        clearTimeout(offlineGraceTimer);
+        offlineGraceTimer = null;
+      }
+    }
+
+    function startRecoveryLoop() {
+      if (ytRecoveryTimer) return;
+      ytRecoveryTimer = setInterval(() => {
+        if (navigator.onLine && ytFailed && !manualMapSwitch) {
+          restoreYouTube();
+        }
+      }, RECOVERY_INTERVAL_MS);
+    }
+
     function updateStreamBox(videoId) {
       if (!ytStreamBox) return;
+      if (ytFailed || ytBlocked || bgMode !== "youtube" || !videoId) {
+        ytStreamBox.style.display = "none";
+        ytStreamBox.textContent = "";
+        return;
+      }
       const stream = YT_STREAMS.find(s => s.id === videoId);
+      ytStreamBox.style.display = "block";
       ytStreamBox.textContent = `ID:${videoId} ${stream ? stream.label : "-..-"}`;
     }
+
     function stopYtRotation() {
       if (ytRotateTimer) { clearInterval(ytRotateTimer); ytRotateTimer = null; }
     }
-    function switchToNextYtId() {
-      if (ytFailed || ytBlocked || bgMode !== "youtube") return;
-      currentYtIndex = (currentYtIndex + 1) % YT_STREAMS.length;
+
+    function loadStreamAtIndex(idx) {
+      if (ytFailed || ytBlocked || bgMode !== "youtube" || !YT_STREAMS.length) return;
+      currentYtIndex = ((idx % YT_STREAMS.length) + YT_STREAMS.length) % YT_STREAMS.length;
       const next = YT_STREAMS[currentYtIndex];
       updateStreamBox(next.id);
+      ytPlaying = false;
       if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
-        try { ytPlaying = false; ytPlayer.loadVideoById(next.id); ytPlayer.mute(); ytPlayer.playVideo(); } catch (e) {}
+        try {
+          ytPlayer.loadVideoById(next.id);
+          ytPlayer.mute();
+          ytPlayer.playVideo();
+        } catch (e) {}
       }
+      armPlaybackCheck();
     }
+
+    function switchToNextYtId() {
+      if (ytFailed || ytBlocked || bgMode !== "youtube") return;
+      loadStreamAtIndex(currentYtIndex + 1);
+    }
+
     function startYtRotation() {
       stopYtRotation();
       if (ytFailed || ytBlocked || bgMode !== "youtube") return;
-      ytRotateTimer = setInterval(switchToNextYtId, 10000); // every 10s
+      ytRotateTimer = setInterval(switchToNextYtId, 60000);
     }
 
-    // Cover-resize from SGlive.htm: 16:9 video fills screen, cropped like background-size: cover
+    function handleStreamError(reason) {
+      if (ytFailed || bgMode !== "youtube") return;
+      consecutiveStreamErrors += 1;
+      console.warn(`YouTube stream ${YT_STREAMS[currentYtIndex]?.id} error (${reason}) [${consecutiveStreamErrors}/${YT_STREAMS.length}]`);
+
+      if (consecutiveStreamErrors < YT_STREAMS.length) {
+        loadStreamAtIndex(currentYtIndex + 1);
+      } else {
+        fallbackToMap(`${reason} (all ${YT_STREAMS.length} streams failed)`);
+      }
+    }
+
+    function armPlaybackCheck() {
+      if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
+      ytFallbackTimer = setTimeout(() => {
+        if (ytPlaying || ytFailed || bgMode !== "youtube") return;
+        let state = null;
+        try { state = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
+        if (state === 1 || state === 3) {
+          ytPlaying = true;
+          if (ytWrap) ytWrap.style.visibility = "visible";
+          consecutiveStreamErrors = 0;
+          return;
+        }
+        try { if (ytPlayer) ytPlayer.playVideo(); } catch (err) {}
+        ytFallbackTimer = setTimeout(() => {
+          if (ytPlaying || ytFailed || bgMode !== "youtube") return;
+          let s2 = null;
+          try { s2 = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
+          if (!ytPlaying && s2 !== 1 && s2 !== 3) {
+            handleStreamError("timeout - never started playing, state=" + s2);
+          }
+        }, 8000);
+      }, 12000);
+    }
+
     function resizeYouTube() {
       const el = document.getElementById("yt-player");
       if (!el) return;
@@ -983,12 +1095,12 @@
     window.addEventListener("resize", resizeYouTube);
 
     function fallbackToMap(reason, isManual = false) {
-      if (ytFailed && !isManual) { ytBlocked = true; updateMapFrame(currentLat, currentLon); return; }
+      manualMapSwitch = Boolean(isManual);
+      if (ytFailed && !isManual) { ytBlocked = true; updateStreamBox(null); updateMapFrame(currentLat, currentLon); return; }
       if (ytFailed) return;
       ytFailed = true;
+      ytPlaying = false;
       stopYtRotation();
-      // Manual switch (button) is NOT an error: no ⚠️, YouTube stays alive so we can go back.
-      // Real error: mark blocked, show ⚠️, destroy player so it stops retrying behind the map.
       if (!isManual) {
         ytBlocked = true;
         console.warn("YouTube background failed (" + reason + ") - reverting to map background");
@@ -996,89 +1108,143 @@
           if (localhostReminder) {
             localhostReminder.textContent = "YouTube fallback: " + reason;
             localhostReminder.style.display = "none";
-            if (btnYtInfo) { btnYtInfo.style.display = "inline-block"; btnYtInfo.title = "YouTube error: " + reason + " - click to show / hide"; }
+            if (btnYtInfo) {
+              btnYtInfo.style.display = "inline-block";
+              btnYtInfo.title = "YouTube error: " + reason + " - click to show / hide";
+            }
           }
         } catch (e) {}
       } else {
         console.log("Manual switch to map - YouTube paused, can go back with the button");
       }
       if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
-      try { if (ytPlayer) { if (isManual) ytPlayer.pauseVideo(); else { ytPlayer.stopVideo(); ytPlayer.destroy(); ytPlayer = null; } } } catch (e) {}
-      ytWrap.style.display = "none";
+      try {
+        if (ytPlayer) {
+          if (isManual) ytPlayer.pauseVideo();
+          else { ytPlayer.stopVideo(); ytPlayer.destroy(); ytPlayer = null; }
+        }
+      } catch (e) {}
+      updateStreamBox(null);
+      if (ytWrap) {
+        ytWrap.style.visibility = "hidden";
+        ytWrap.style.display = "none";
+      }
       mapFrame.style.display = "block";
+      bgMode = viewMode;
       try { applyDayNightTint(); } catch (e) {}
-      bgMode = viewMode; // start on Street View
-      try { applyDayNightTint(); } catch (e) {}
-      // Show the map for the current location (same as original weather.htm)
       updateMapFrame(currentLat, currentLon);
       if (locStatus) locStatus.textContent = locStatus.textContent.replace(" + YT", "");
     }
 
     function onYouTubeIframeAPIReady() {
+      if (ytFailed || bgMode !== "youtube") return;
+      consecutiveStreamErrors = 0;
+      if (ytWrap) ytWrap.style.visibility = "hidden";
       updateStreamBox(YT_STREAMS[currentYtIndex].id);
       ytPlayer = new YT.Player("yt-player", {
         videoId: YT_STREAMS[currentYtIndex].id,
         playerVars: {
           autoplay: 1, mute: 1, controls: 0, showinfo: 0, rel: 0,
           modestbranding: 1, playsinline: 1, iv_load_policy: 3,
-          disablekb: 1, fs: 0
-          // No playlist / loop - live never ends (as in SGlive.htm)
+          disablekb: 1, fs: 0, origin: location.origin !== "null" ? location.origin : undefined
         },
         events: {
-          onReady: (e) => { e.target.mute(); e.target.playVideo(); resizeYouTube(); updateStreamBox(YT_STREAMS[currentYtIndex].id); startYtRotation(); },
+          onReady: (e) => {
+            const iframe = e.target.getIframe();
+            if (iframe) iframe.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+            e.target.mute();
+            e.target.playVideo();
+            resizeYouTube();
+            updateStreamBox(YT_STREAMS[currentYtIndex].id);
+            startYtRotation();
+            armPlaybackCheck();
+          },
           onStateChange: (e) => {
-            // -1 UNSTARTED, 0 ENDED, 1 PLAYING, 2 PAUSED, 3 BUFFERING, 5 CUED
-            // BUFFERING = still loading, NOT a failure.
-            if (e.data === 1 || e.data === 3) { ytPlaying = true; if (ytFallbackTimer) clearTimeout(ytFallbackTimer); updateStreamBox(YT_STREAMS[currentYtIndex].id); }
-            if (e.data === 0 || e.data === 2) {
+            if (e.data === 1) {
+              ytPlaying = true;
+              if (ytWrap) ytWrap.style.visibility = "visible";
+              consecutiveStreamErrors = 0;
+              if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
+              updateStreamBox(YT_STREAMS[currentYtIndex].id);
+            } else if (e.data === 3) {
+              consecutiveStreamErrors = 0;
+              if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
+              updateStreamBox(YT_STREAMS[currentYtIndex].id);
+            } else if (e.data === 0 || e.data === 2) {
               setTimeout(() => { try { if (!ytFailed && ytPlayer) ytPlayer.playVideo(); } catch (err) {} }, 2000);
             }
           },
-          // 2 = invalid param, 5 = HTML5 error, 100 = not found / private,
-          // 101 / 150 = embedding disabled, 103 = unable to play
-          onError: (e) => { fallbackToMap("YouTube player error " + (e.data ?? "unknown")); }
+          onError: (e) => {
+            const code = Number(e.data);
+            if (ytWrap) ytWrap.style.visibility = "hidden";
+            if (code === 153) {
+              fallbackToMap("YouTube configuration error 153");
+              return;
+            }
+            handleStreamError("YouTube player error " + (e.data ?? "unknown"));
+          }
         }
       });
-      // Backup: fail FAST if nothing happens. BUFFERING already cancels this timer.
-      // Check at 12s, retry once, final check 8s later = max ~20s dead wait.
-      ytFallbackTimer = setTimeout(() => {
-        if (ytPlaying || ytFailed) return;
-        let state = null;
-        try { state = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
-        if (state === 1 || state === 3) { ytPlaying = true; return; }
-        try { if (ytPlayer) ytPlayer.playVideo(); } catch (err) {}
-        ytFallbackTimer = setTimeout(() => {
-          let s2 = null;
-          try { s2 = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
-          if (!ytPlaying && s2 !== 1 && s2 !== 3) fallbackToMap("timeout - never started playing (error 103), state=" + s2);
-        }, 8000);
-      }, 12000);
+      armPlaybackCheck();
     }
 
-    // If the YouTube API script itself fails to load / is blocked, fall back too
-    setTimeout(() => {
-      if (!ytPlayer && (typeof YT === "undefined" || !YT.Player)) fallbackToMap("YouTube API failed to load");
-    }, 10000);
-
-    if (navigator.onLine === false) fallbackToMap("offline - no internet connection");
-    window.addEventListener("offline", () => fallbackToMap("went offline - no internet connection"));
-
-    // View button: while YouTube is live, it switches to the map fallback manually.
-    // Once on the map, it toggles Street View / 3D as in the original script.
-    // (The original listener is replaced below - see note at Boot.)
-
-    // Boot
-    document.addEventListener("DOMContentLoaded", () => {
-      updateStreamBox(YT_STREAMS[currentYtIndex].id);
-      initParticles();
-      requestAnimationFrame(renderFrame);
-      requestPreciseGps();
-      resizeYouTube();
-      // Load YouTube IFrame API - calls onYouTubeIframeAPIReady() when ready
+    function loadYouTubeApiScript() {
+      if (document.querySelector('script[src="https://www.youtube.com/iframe_api"]')) return;
       const ytTag = document.createElement("script");
       ytTag.src = "https://www.youtube.com/iframe_api";
-      ytTag.onerror = () => fallbackToMap("YouTube API script failed to load");
+      ytTag.onerror = () => fallbackToMap("YouTube API script blocked or failed to load");
       document.head.appendChild(ytTag);
+
+      setTimeout(() => {
+        if (!ytFailed && !ytPlayer && (typeof YT === "undefined" || !YT.Player)) {
+          fallbackToMap("YouTube API timed out / blocked");
+        }
+      }, 6000);
+    }
+
+    if (navigator.onLine === false) {
+      offlineGraceTimer = setTimeout(() => {
+        if (!navigator.onLine) fallbackToMap("offline - no internet connection");
+      }, OFFLINE_GRACE_MS);
+    }
+
+    window.addEventListener("offline", () => {
+      clearOfflineGraceTimer();
+      offlineGraceTimer = setTimeout(() => {
+        if (!navigator.onLine) fallbackToMap("went offline - no internet connection");
+      }, OFFLINE_GRACE_MS);
+    });
+
+    window.addEventListener("online", () => {
+      clearOfflineGraceTimer();
+      if (ytFailed && !manualMapSwitch) {
+        restoreYouTube();
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", async () => {
+      initParticles();
+      requestAnimationFrame(renderFrame);
+      applyLocation(currentLat, currentLon, "Default Location", true);
+      requestPreciseGps();
+      resizeYouTube();
+      startRecoveryLoop();
+
+      if (location.protocol === "file:" || location.origin === "null") {
+        fallbackToMap("YouTube embed blocked on file:// (Error 153) - use localhost");
+        return;
+      }
+
+      // Check all YouTube links in parallel (~300ms-2s) before creating the iframe
+      const firstWorkingIdx = await checkAllStreamsFast();
+      if (firstWorkingIdx === -1) {
+        fallbackToMap("all YouTube links down or blocked (fast check)");
+        return;
+      }
+
+      currentYtIndex = firstWorkingIdx;
+      updateStreamBox(YT_STREAMS[currentYtIndex].id);
+      loadYouTubeApiScript();
     });
   </script>
 </body>
