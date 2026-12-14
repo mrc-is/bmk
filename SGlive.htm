@@ -357,17 +357,17 @@
         }
         let serverUp = false;
         try {
-          await fetchWithTimeout("http://localhost:8000/weather.htm", { method: "HEAD", mode: "no-cors", cache: "no-store" }, 2500);
+          await fetchWithTimeout("http://localhost:8000/SGlive.htm", { method: "HEAD", mode: "no-cors", cache: "no-store" }, 2500);
           serverUp = true;
         } catch (e) { serverUp = false; }
         if (!serverUp) {
-          alert("GPS not precise on file://.\n\nPlease double-click GPSon_one.cmd first to start the localhost server, then refresh this page.\n\nServer not running on http://localhost:8000/weather.htm");
+          alert("GPS not precise on file://.\n\nPlease double-click GPSon_one.cmd first to start the localhost server, then refresh this page.\n\nServer not running on http://localhost:8000/SGlive.htm");
           if (localhostReminder) localhostReminder.textContent = "GPS blocked - Switch on localhost: double-click shotcut (GPSswitch)";
           return;
         }
-        alert("GPS not precise on file://.\n\nRedirecting to http://localhost:8000/weather.htm for Precise GPS...");
+        alert("GPS not precise on file://.\n\nRedirecting to http://localhost:8000/SGlive.htm for Precise GPS...");
         safeSetSessionItem("gpsRedirected", "1");
-        location.href = "http://localhost:8000/weather.htm";
+        location.href = "http://localhost:8000/SGlive.htm";
         return;
       } else if (isLocalhost && isLibreWolf) {
         alert("GPS not precise on localhost in LibreWolf.\n\nAllow location manually via Settings.");
@@ -957,7 +957,6 @@
     ];
     const KOR = [
       { id: "yl11N0NuHVQ", label: "-Korea" },
-      { id: "yl11N0NuHVQ", label: "-Korea" }
     ];
     const YT_STREAMS = KOR;
     const OFFLINE_GRACE_MS = 8000;          // 8s grace for brief network drops
@@ -966,6 +965,7 @@
 
     let currentYtIndex = 0;
     let consecutiveStreamErrors = 0;
+    let ytTimeoutRetries = 0; // timeouts on current stream before counting it as failed
     let ytRotateTimer = null;
     let ytPlayer = null;
     let ytFailed = false;
@@ -1035,6 +1035,7 @@
       const next = YT_STREAMS[currentYtIndex];
       updateStreamBox(next.id);
       ytPlaying = false;
+      ytTimeoutRetries = 0;
       if (ytPlayer && typeof ytPlayer.loadVideoById === "function") {
         try {
           ytPlayer.loadVideoById(next.id);
@@ -1058,6 +1059,16 @@
 
     function handleStreamError(reason) {
       if (ytFailed || bgMode !== "youtube") return;
+      // Single-stream list: a timeout is usually slow start / autoplay, not a dead stream.
+      // Retry the same stream a few times before giving up on YouTube entirely.
+      if (YT_STREAMS.length <= 1 && /timeout/i.test(reason) && ytTimeoutRetries < 3) {
+        ytTimeoutRetries += 1;
+        console.warn(`YouTube timeout retry ${ytTimeoutRetries}/3 for ${YT_STREAMS[currentYtIndex]?.id}`);
+        try { if (ytPlayer) { ytPlayer.playVideo(); } } catch (e) {}
+        armPlaybackCheck();
+        return;
+      }
+      ytTimeoutRetries = 0;
       consecutiveStreamErrors += 1;
       console.warn(`YouTube stream ${YT_STREAMS[currentYtIndex]?.id} error (${reason}) [${consecutiveStreamErrors}/${YT_STREAMS.length}]`);
 
@@ -1086,6 +1097,14 @@
           let s2 = null;
           try { s2 = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
           if (!ytPlaying && s2 !== 1 && s2 !== 3) {
+            // s2 === -1 (unstarted) just means playVideo() hasn't taken effect yet,
+            // e.g. slow network / autoplay gate - nudge once more instead of failing.
+            if (s2 === -1 && ytTimeoutRetries < 2) {
+              ytTimeoutRetries += 1;
+              try { if (ytPlayer) { ytPlayer.mute(); ytPlayer.playVideo(); } } catch (err) {}
+              armPlaybackCheck();
+              return;
+            }
             handleStreamError("timeout - never started playing, state=" + s2);
           }
         }, 8000);
@@ -1173,6 +1192,7 @@
             if (e.data === 1) {
               ytPlaying = true;
               if (ytWrap) ytWrap.style.visibility = "visible";
+              ytTimeoutRetries = 0;
               consecutiveStreamErrors = 0;
               if (ytFallbackTimer) clearTimeout(ytFallbackTimer);
               updateStreamBox(YT_STREAMS[currentYtIndex].id);
