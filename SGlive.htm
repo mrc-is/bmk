@@ -270,6 +270,8 @@
         <button id="btn-view" class="btn-mini" title="Switch to 360° Street View">🏘️ 360°</button>
         <button id="btn-windy" class="btn-mini" title="Open Windy.com for this location">🌬️ Windy</button>
         <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
+        <button id="btn-skip-ad" class="btn-mini" title="Skip YouTube ad now" style="display:none;">⏭️ Skip Ad</button>
+        <button id="btn-auto-skip" class="btn-mini" title="Toggle auto-skip ads" style="display:none;">⏩ Auto-Skip: ON</button>
       </div>
     </div>
 
@@ -1013,16 +1015,64 @@
       }, RECOVERY_INTERVAL_MS);
     }
 
+    // --- Ad auto-skip (best-effort, NOT the extension) ---
+    // A plain page cannot do what the extension does: it cannot see inside
+    // the cross-origin iframe, cannot click .ytp-ad-skip-button, and cannot
+    // spoof isTrusted. The IFrame API is the only window we get.
+    // Trick that works for LIVE streams: getVideoData().video_id is the
+    // stream ID when the stream plays, but a DIFFERENT (ad) ID while an
+    // ad plays. Live streams also have duration 0, ads have a finite
+    // duration - so ad = wrong video_id + finite duration -> seek to end.
+    let ytAdSkipTimer = null;
+    let ytAutoSkip = true;
+    let ytLastAdSeek = 0;
+    function skipYouTubeAd() {
+      if (!ytPlayer || ytFailed || bgMode !== "youtube") return;
+      try {
+        const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+        if (dur && isFinite(dur) && dur > 0) { ytPlayer.seekTo(dur - 0.1, true); ytPlayer.playVideo(); return; }
+      } catch (e) {}
+      try { ytPlayer.loadVideoById(YT_STREAMS[currentYtIndex].id); ytPlayer.mute(); ytPlayer.playVideo(); } catch (e) {}
+    }
+    function refreshAdButtons() {
+      const show = !ytFailed && !ytBlocked && bgMode === "youtube" && !!ytPlayer;
+      const s = document.getElementById("btn-skip-ad"), a = document.getElementById("btn-auto-skip");
+      if (s) s.style.display = show ? "inline-block" : "none";
+      if (a) { a.style.display = show ? "inline-block" : "none"; a.textContent = ytAutoSkip ? "⏩ Auto-Skip: ON" : "⏩ Auto-Skip: OFF"; }
+    }
+    function startAdAutoSkip() {
+      if (ytAdSkipTimer) return;
+      ytAdSkipTimer = setInterval(() => {
+        if (!ytAutoSkip || !ytPlayer || ytFailed || bgMode !== "youtube") return;
+        try {
+          const data = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
+          const expected = YT_STREAMS[currentYtIndex] && YT_STREAMS[currentYtIndex].id;
+          if (!data || !data.video_id || !expected || data.video_id === expected) return; // stream, not ad
+          const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
+          if (!dur || !isFinite(dur) || dur <= 0) return;
+          if (Date.now() - ytLastAdSeek < 1500) return; // don't spam seeks
+          ytLastAdSeek = Date.now();
+          ytPlayer.seekTo(dur - 0.1, true);
+          ytPlayer.playVideo();
+          console.log("Auto-skipped ad, video_id=" + data.video_id + " dur=" + dur);
+        } catch (e) {}
+      }, 500);
+    }
+    document.getElementById("btn-skip-ad")?.addEventListener("click", skipYouTubeAd);
+    document.getElementById("btn-auto-skip")?.addEventListener("click", () => { ytAutoSkip = !ytAutoSkip; refreshAdButtons(); });
+
     function updateStreamBox(videoId) {
       if (!ytStreamBox) return;
       if (ytFailed || ytBlocked || bgMode !== "youtube" || !videoId) {
         ytStreamBox.style.display = "none";
         ytStreamBox.textContent = "";
+        refreshAdButtons();
         return;
       }
       const stream = YT_STREAMS.find(s => s.id === videoId);
       ytStreamBox.style.display = "block";
       ytStreamBox.textContent = `ID:${videoId} ${stream ? stream.label : "-..-"}`;
+      refreshAdButtons();
     }
 
     function stopYtRotation() {
@@ -1186,6 +1236,8 @@
             resizeYouTube();
             updateStreamBox(YT_STREAMS[currentYtIndex].id);
             startYtRotation();
+            startAdAutoSkip();
+            refreshAdButtons();
             armPlaybackCheck();
           },
           onStateChange: (e) => {
