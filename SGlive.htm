@@ -408,7 +408,6 @@
       }
       clearOfflineGraceTimer();
 
-      // Fast parallel check (~300ms-2s) before tearing down the map
       const firstWorkingIdx = await checkAllStreamsFast();
       if (firstWorkingIdx === -1) {
         console.warn("YouTube links still down/blocked during recovery check - staying on map for another 15 mins.");
@@ -1014,14 +1013,6 @@
       }, RECOVERY_INTERVAL_MS);
     }
 
-    // --- Ad auto-skip, always on, no buttons ---
-    // A plain page cannot do what the extension does: it cannot see inside
-    // the cross-origin iframe, cannot click .ytp-ad-skip-button, and cannot
-    // spoof isTrusted. The IFrame API is the only window we get.
-    // Trick that works for LIVE streams: getVideoData().video_id is the
-    // stream ID when the stream plays, but a DIFFERENT (ad) ID while an
-    // ad plays. Live streams also have duration 0, ads have a finite
-    // duration - so ad = wrong video_id + finite duration -> seek to end.
     let ytAdSkipTimer = null;
     let ytLastAdSeek = 0;
     function startAdAutoSkip() {
@@ -1031,16 +1022,61 @@
         try {
           const data = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
           const expected = YT_STREAMS[currentYtIndex] && YT_STREAMS[currentYtIndex].id;
-          if (!data || !data.video_id || !expected || data.video_id === expected) return; // stream, not ad
+          if (!data || !data.video_id || !expected || data.video_id === expected) return;
           const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
           if (!dur || !isFinite(dur) || dur <= 0) return;
-          if (Date.now() - ytLastAdSeek < 1500) return; // don't spam seeks
+          if (Date.now() - ytLastAdSeek < 1500) return;
           ytLastAdSeek = Date.now();
           ytPlayer.seekTo(dur - 0.1, true);
           ytPlayer.playVideo();
           console.log("Auto-skipped ad, video_id=" + data.video_id + " dur=" + dur);
         } catch (e) {}
       }, 500);
+    }
+
+    // Refresh page if a visible "Skip" element appears in the accessible DOM
+    function startSkipRefreshWatcher() {
+      const COOLDOWN_MS = 10000;
+      const STORAGE_KEY = "sgliveSkipRefreshLastAt";
+
+      function isSkipVisible() {
+        const els = document.querySelectorAll("button, [role='button'], a, div, span");
+        for (const el of els) {
+          if (el.id === "weather-card" || el.closest("#weather-card")) continue;
+          const label = (el.getAttribute("aria-label") || el.innerText || el.textContent || "").trim();
+          if (!/^skip\b/i.test(label) && !/skip\s*▶/i.test(label)) continue;
+
+          const rect = el.getBoundingClientRect();
+          const style = getComputedStyle(el);
+          const visible =
+            rect.width > 0 &&
+            rect.height > 0 &&
+            style.display !== "none" &&
+            style.visibility !== "hidden" &&
+            Number(style.opacity) > 0;
+
+          if (visible) return true;
+        }
+        return false;
+      }
+
+      function checkAndRefresh() {
+        if (!isSkipVisible()) return;
+        const now = Date.now();
+        const last = Number(safeGetSessionItem(STORAGE_KEY) || "0");
+        if (now - last < COOLDOWN_MS) return;
+
+        safeSetSessionItem(STORAGE_KEY, String(now));
+        location.reload();
+      }
+
+      const observer = new MutationObserver(checkAndRefresh);
+      observer.observe(document.documentElement, {
+        childList: true,
+        subtree: true,
+        attributes: true
+      });
+      setInterval(checkAndRefresh, 500);
     }
 
     function updateStreamBox(videoId) {
@@ -1089,8 +1125,6 @@
 
     function handleStreamError(reason) {
       if (ytFailed || bgMode !== "youtube") return;
-      // Single-stream list: a timeout is usually slow start / autoplay, not a dead stream.
-      // Retry the same stream a few times before giving up on YouTube entirely.
       if (YT_STREAMS.length <= 1 && /timeout/i.test(reason) && ytTimeoutRetries < 3) {
         ytTimeoutRetries += 1;
         console.warn(`YouTube timeout retry ${ytTimeoutRetries}/3 for ${YT_STREAMS[currentYtIndex]?.id}`);
@@ -1127,8 +1161,6 @@
           let s2 = null;
           try { s2 = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
           if (!ytPlaying && s2 !== 1 && s2 !== 3) {
-            // s2 === -1 (unstarted) just means playVideo() hasn't taken effect yet,
-            // e.g. slow network / autoplay gate - nudge once more instead of failing.
             if (s2 === -1 && ytTimeoutRetries < 2) {
               ytTimeoutRetries += 1;
               try { if (ytPlayer) { ytPlayer.mute(); ytPlayer.playVideo(); } } catch (err) {}
@@ -1195,9 +1227,6 @@
       if (locStatus) locStatus.textContent = locStatus.textContent.replace(" + YT", "");
     }
 
-    // Captions: pick English if the stream offers it, else Korean (this
-    // stream's language), else the first available track. No button -
-    // captions are just always on when the stream has them.
     function enableCaptions(player) {
       if (!player) return;
       try {
@@ -1302,6 +1331,7 @@
     });
 
     document.addEventListener("DOMContentLoaded", async () => {
+      startSkipRefreshWatcher();
       initParticles();
       requestAnimationFrame(renderFrame);
       applyLocation(currentLat, currentLon, "Default Location", true);
@@ -1314,7 +1344,6 @@
         return;
       }
 
-      // Check all YouTube links in parallel (~300ms-2s) before creating the iframe
       const firstWorkingIdx = await checkAllStreamsFast();
       if (firstWorkingIdx === -1) {
         fallbackToMap("all YouTube links down or blocked (fast check)");
