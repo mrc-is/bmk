@@ -167,33 +167,22 @@
       line-height: 1.2;
     }
 
-    /* Active YouTube Stream Box & Dropdown */
+    /* Active YouTube Stream Box */
     #yt-stream-box {
       display: none;
       margin-top: 6px;
       margin-bottom: 8px;
-      padding: 4px 8px;
+      padding: 6px 10px;
       border-radius: 8px;
-      background: rgba(30, 41, 59, 0.72);
-      border: 1px solid rgba(148, 163, 184, 0.2);
-    }
-
-    #yt-stream-select {
-      width: 100%;
-      background: transparent;
-      color: #f8fafc;
-      border: 0;
-      outline: none;
+      background: rgba(30, 41, 59, 0.65);
+      border: 1px solid rgba(148, 163, 184, 0.18);
       font-size: 11px;
       font-weight: 600;
-      font-family: inherit;
-      letter-spacing: 0.2px;
-      cursor: pointer;
-    }
-
-    #yt-stream-select option {
-      background: #0f172a;
       color: #f8fafc;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .btn-mini:hover {
@@ -284,7 +273,7 @@
       </div>
     </div>
 
-    <!-- Box showing active YouTube ID + location label selector -->
+    <!-- Box showing active YouTube ID + location label -->
     <div id="yt-stream-box"></div>
 
     <div class="weather-body">
@@ -419,6 +408,7 @@
       }
       clearOfflineGraceTimer();
 
+      // Fast parallel check (~300ms-2s) before tearing down the map
       const firstWorkingIdx = await checkAllStreamsFast();
       if (firstWorkingIdx === -1) {
         console.warn("YouTube links still down/blocked during recovery check - staying on map for another 15 mins.");
@@ -969,7 +959,7 @@
     const KOR = [
       { id: "yl11N0NuHVQ", label: "-Korea" },
     ];
-    const YT_STREAMS = [...KOR, ...SG];
+    const YT_STREAMS = KOR;
     const OFFLINE_GRACE_MS = 8000;          // 8s grace for brief network drops
     const RECOVERY_INTERVAL_MS = 900000;    // 15 minutes (15 * 60 * 1000)
     const STREAM_PROBE_TIMEOUT_MS = 2000;   // 2s max parallel check for all YouTube links
@@ -1025,6 +1015,13 @@
     }
 
     // --- Ad auto-skip, always on, no buttons ---
+    // A plain page cannot do what the extension does: it cannot see inside
+    // the cross-origin iframe, cannot click .ytp-ad-skip-button, and cannot
+    // spoof isTrusted. The IFrame API is the only window we get.
+    // Trick that works for LIVE streams: getVideoData().video_id is the
+    // stream ID when the stream plays, but a DIFFERENT (ad) ID while an
+    // ad plays. Live streams also have duration 0, ads have a finite
+    // duration - so ad = wrong video_id + finite duration -> seek to end.
     let ytAdSkipTimer = null;
     let ytLastAdSeek = 0;
     function startAdAutoSkip() {
@@ -1050,40 +1047,12 @@
       if (!ytStreamBox) return;
       if (ytFailed || ytBlocked || bgMode !== "youtube" || !videoId) {
         ytStreamBox.style.display = "none";
-        ytStreamBox.innerHTML = "";
+        ytStreamBox.textContent = "";
         return;
       }
-
-      let select = document.getElementById("yt-stream-select");
-      if (!select) {
-        ytStreamBox.innerHTML = "";
-        select = document.createElement("select");
-        select.id = "yt-stream-select";
-        select.title = "Select live stream";
-
-        YT_STREAMS.forEach((s, idx) => {
-          const opt = document.createElement("option");
-          opt.value = String(idx);
-          opt.textContent = `ID:${s.id} ${s.label || "-..-"}`;
-          select.appendChild(opt);
-        });
-
-        select.addEventListener("change", () => {
-          const idx = Number(select.value);
-          if (Number.isNaN(idx) || !YT_STREAMS[idx]) return;
-          consecutiveStreamErrors = 0;
-          loadStreamAtIndex(idx);
-          startYtRotation();
-        });
-
-        ytStreamBox.appendChild(select);
-      }
-
-      const activeIdx = YT_STREAMS.findIndex(s => s.id === videoId);
-      if (activeIdx !== -1) {
-        select.value = String(activeIdx);
-      }
+      const stream = YT_STREAMS.find(s => s.id === videoId);
       ytStreamBox.style.display = "block";
+      ytStreamBox.textContent = `ID:${videoId} ${stream ? stream.label : "-..-"}`;
     }
 
     function stopYtRotation() {
@@ -1120,6 +1089,8 @@
 
     function handleStreamError(reason) {
       if (ytFailed || bgMode !== "youtube") return;
+      // Single-stream list: a timeout is usually slow start / autoplay, not a dead stream.
+      // Retry the same stream a few times before giving up on YouTube entirely.
       if (YT_STREAMS.length <= 1 && /timeout/i.test(reason) && ytTimeoutRetries < 3) {
         ytTimeoutRetries += 1;
         console.warn(`YouTube timeout retry ${ytTimeoutRetries}/3 for ${YT_STREAMS[currentYtIndex]?.id}`);
@@ -1156,6 +1127,8 @@
           let s2 = null;
           try { s2 = ytPlayer ? ytPlayer.getPlayerState() : null; } catch (err) {}
           if (!ytPlaying && s2 !== 1 && s2 !== 3) {
+            // s2 === -1 (unstarted) just means playVideo() hasn't taken effect yet,
+            // e.g. slow network / autoplay gate - nudge once more instead of failing.
             if (s2 === -1 && ytTimeoutRetries < 2) {
               ytTimeoutRetries += 1;
               try { if (ytPlayer) { ytPlayer.mute(); ytPlayer.playVideo(); } } catch (err) {}
@@ -1222,6 +1195,9 @@
       if (locStatus) locStatus.textContent = locStatus.textContent.replace(" + YT", "");
     }
 
+    // Captions: pick English if the stream offers it, else Korean (this
+    // stream's language), else the first available track. No button -
+    // captions are just always on when the stream has them.
     function enableCaptions(player) {
       if (!player) return;
       try {
@@ -1338,6 +1314,7 @@
         return;
       }
 
+      // Check all YouTube links in parallel (~300ms-2s) before creating the iframe
       const firstWorkingIdx = await checkAllStreamsFast();
       if (firstWorkingIdx === -1) {
         fallbackToMap("all YouTube links down or blocked (fast check)");
