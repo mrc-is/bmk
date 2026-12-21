@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Local Prayer Times</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #090d16;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: #f8fafc;
+      padding: 16px;
+    }
+
+    #prayer-card {
+      width: 370px;
+      max-width: 100%;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 14px;
+      padding: 18px 20px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.48);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+    }
+
+    .loc-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .status-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #e2e8f0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px #22c55e;
+      flex-shrink: 0;
+    }
+
+    .status-dot.fallback {
+      background: #f59e0b;
+      box-shadow: 0 0 8px #f59e0b;
+    }
+
+    .coords-text {
+      font-size: 11px;
+      color: #94a3b8;
+      margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+
+    .method-select {
+      background: rgba(30, 41, 59, 0.9);
+      color: #f1f5f9;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 5px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      outline: none;
+    }
+
+    .btn-mini {
+      background: rgba(30, 41, 59, 0.85);
+      color: #f1f5f9;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 8px;
+      padding: 5px 8px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+
+    .btn-mini:hover, .method-select:hover {
+      background: rgba(51, 65, 85, 0.95);
+    }
+
+    .title-row {
+      text-align: center;
+      margin-bottom: 14px;
+    }
+
+    .title-row h1 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #ffffff;
+      margin-bottom: 4px;
+    }
+
+    .date-text {
+      font-size: 12px;
+      color: #94a3b8;
+    }
+
+    .method-badge {
+      display: inline-block;
+      margin-top: 5px;
+      font-size: 10px;
+      color: #38bdf8;
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .prayer-list {
+      list-style: none;
+    }
+
+    .prayer-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 12px;
+      border-radius: 8px;
+      margin-bottom: 6px;
+      background: rgba(30, 41, 59, 0.5);
+      border: 1px solid rgba(148, 163, 184, 0.1);
+      font-size: 15px;
+    }
+
+    .prayer-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .prayer-name {
+      font-weight: 600;
+      color: #e2e8f0;
+    }
+
+    .prayer-time {
+      font-weight: 700;
+      color: #38bdf8;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-msg {
+      text-align: center;
+      font-size: 13px;
+      color: #94a3b8;
+      padding: 16px 0;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="prayer-card">
+    <div class="card-header">
+      <div class="loc-info">
+        <div class="status-row">
+          <span id="status-dot" class="status-dot"></span>
+          <span id="loc-status">Locating GPS...</span>
+        </div>
+        <div id="coords-display" class="coords-text">--.----, --.----</div>
+      </div>
+      <div class="controls">
+        <select id="method-select" class="method-select" title="Calculation Standard">
+          <option value="11" selected>MUIS (SG/MY)</option>
+          <option value="auto">Auto (Local)</option>
+        </select>
+        <button id="btn-gps" class="btn-mini" title="Refresh Precise GPS">📍</button>
+      </div>
+    </div>
+
+    <div class="title-row">
+      <h1>Prayer Times</h1>
+      <div id="date-display" class="date-text">Fetching date...</div>
+      <div id="method-badge" class="method-badge">Standard: MUIS (20° / 18°)</div>
+    </div>
+
+    <ul id="prayer-list" class="prayer-list">
+      <li class="status-msg">Detecting location...</li>
+    </ul>
+  </div>
+
+  <script>
+    let currentLat = 1.3509;
+    let currentLon = 103.9398;
+
+    const statusDot = document.getElementById("status-dot");
+    const locStatus = document.getElementById("loc-status");
+    const coordsDisplay = document.getElementById("coords-display");
+    const dateDisplay = document.getElementById("date-display");
+    const methodBadge = document.getElementById("method-badge");
+    const prayerList = document.getElementById("prayer-list");
+    const btnGps = document.getElementById("btn-gps");
+    const methodSelect = document.getElementById("method-select");
+
+    const targetPrayers = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+
+    async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        return await fetch(url, { ...options, signal: controller.signal });
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function resolvePlaceName(lat, lon, prefix) {
+      try {
+        const geoUrl = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=en";
+        const res = await fetchWithTimeout(geoUrl, {}, 3500);
+        const data = await res.json();
+        const city = data.city || data.locality || data.principalSubdivision;
+        const country = data.countryCode || data.countryName;
+        if (city) {
+          locStatus.textContent = prefix + ": " + city + (country ? ", " + country : "");
+        }
+      } catch (e) {}
+    }
+
+    async function fetchPrayerTimes(lat, lon) {
+      try {
+        const chosenMethod = methodSelect.value;
+        const methodParam = chosenMethod === "auto" ? "" : "&method=" + chosenMethod;
+        const url = "https://api.aladhan.com/v1/timings?latitude=" + lat + "&longitude=" + lon + methodParam;
+
+        const res = await fetchWithTimeout(url, {}, 6000);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+
+        const data = await res.json();
+        if (data.code === 200) {
+          const timings = data.data.timings;
+          const readableDate = data.data.date.readable;
+          const hijri = data.data.date.hijri;
+          const activeMethodName = (data.data.meta && data.data.meta.method && data.data.meta.method.name) ? data.data.meta.method.name : "MUIS";
+
+          dateDisplay.textContent = readableDate + " • " + hijri.day + " " + hijri.month.en + " " + hijri.year;
+          methodBadge.textContent = "Standard: " + activeMethodName;
+
+          prayerList.innerHTML = "";
+          targetPrayers.forEach(prayer => {
+            const li = document.createElement("li");
+            li.className = "prayer-item";
+            li.innerHTML = '<span class="prayer-name">' + prayer + '</span><span class="prayer-time">' + timings[prayer] + '</span>';
+            prayerList.appendChild(li);
+          });
+        } else {
+          throw new Error("API code " + data.code);
+        }
+      } catch (err) {
+        dateDisplay.textContent = "Unable to load schedule";
+        prayerList.innerHTML = '<li class="status-msg">Prayer times unavailable (' + err.message + ')</li>';
+      }
+    }
+
+    function applyLocation(lat, lon, label, isFallback = false) {
+      currentLat = lat;
+      currentLon = lon;
+      locStatus.textContent = label;
+      coordsDisplay.textContent = lat.toFixed(4) + ", " + lon.toFixed(4);
+      statusDot.className = isFallback ? "status-dot fallback" : "status-dot";
+      fetchPrayerTimes(lat, lon);
+    }
+
+    async function fetchIpFallback() {
+      const apis = [
+        "https://ipapi.co/json/",
+        "http://ip-api.com/json/?fields=status,lat,lon,city,countryCode"
+      ];
+      for (const url of apis) {
+        try {
+          const res = await fetchWithTimeout(url, {}, 4000);
+          const data = await res.json();
+          const lat = data.latitude ?? data.lat;
+          const lon = data.longitude ?? data.lon;
+          if (lat && lon) {
+            const place = data.city ? data.city + (data.countryCode ? ", " + data.countryCode : "") : "Detected";
+            applyLocation(lat, lon, "IP: " + place, true);
+            return;
+          }
+        } catch (e) {}
+      }
+      applyLocation(currentLat, currentLon, "Default: Singapore, SG", true);
+    }
+
+    function requestPreciseGps() {
+      locStatus.textContent = "Acquiring GPS...";
+      statusDot.className = "status-dot";
+
+      if ("geolocation" in navigator) {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (pos.coords.accuracy <= 1000) {
+              applyLocation(pos.coords.latitude, pos.coords.longitude, "GPS Active", false);
+              resolvePlaceName(pos.coords.latitude, pos.coords.longitude, "GPS");
+            } else {
+              fetchIpFallback();
+            }
+          },
+          () => {
+            fetchIpFallback();
+          },
+          {
+            enableHighAccuracy: true,
+            timeout: 8000,
+            maximumAge: 0
+          }
+        );
+      } else {
+        fetchIpFallback();
+      }
+    }
+
+    btnGps.addEventListener("click", requestPreciseGps);
+    methodSelect.addEventListener("change", () => fetchPrayerTimes(currentLat, currentLon));
+
+    document.addEventListener("DOMContentLoaded", () => {
+      applyLocation(currentLat, currentLon, "Locating...", true);
+      requestPreciseGps();
+    });
+  </script>
+</body>
+</html>
