@@ -84,7 +84,7 @@
       position: fixed;
       top: 16px;
       right: 16px;
-      width: 340px;
+      width: 350px;
       max-width: calc(100vw - 32px);
       z-index: 2147483647 !important;
       background: rgba(15, 23, 42, 0.78);
@@ -183,8 +183,19 @@
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
+      width: 100%;
+      cursor: pointer;
+      outline: none;
+      appearance: none;
+      -webkit-appearance: none;
     }
+    #yt-stream-box { align-items: center; justify-content: space-between; gap: 8px; cursor: default; }
+    #yt-stream-label { overflow: hidden; text-overflow: ellipsis; }
+    #yt-group-select { background: rgba(15,23,42,.9); color:#f8fafc; border:1px solid rgba(148,163,184,.35); border-radius:6px; padding:2px 4px; font-size:11px; font-weight:700; cursor:pointer; outline:none; flex-shrink:0; }
+    #yt-group-select option { background: #1e293b; color: #f8fafc; }
 
+    #btn-show-card { position:fixed; top:16px; right:16px; z-index:2147483647; display:none; opacity:.35; }
+    #btn-show-card:hover { opacity:1; }
     .btn-mini:hover {
       background: rgba(51, 65, 85, 0.95);
       border-color: rgba(148, 163, 184, 0.45);
@@ -266,6 +277,8 @@
         <div id="coords-display" class="coords-text">--.----, --.----</div>
       </div>
       <div class="controls">
+        <button id="btn-hide" class="btn-mini" title="Hide card">🙈</button>
+        <button id="btn-pray" class="btn-mini" title="Prayer">😔</button>
         <button id="btn-gps" class="btn-mini" title="Refresh Precise GPS">📍</button>
         <button id="btn-view" class="btn-mini" title="Switch to 360° Street View">🏘️ 360°</button>
         <button id="btn-windy" class="btn-mini" title="Open Windy.com for this location">🌬️ Windy</button>
@@ -274,7 +287,7 @@
     </div>
 
     <!-- Box showing active YouTube ID + location label -->
-    <div id="yt-stream-box"></div>
+    <div id="yt-stream-box"><span id="yt-stream-label"></span><select id="yt-group-select" title="Choose stream group"></select></div>
 
     <div class="weather-body">
       <div id="temp-display" class="temp-main">--°C</div>
@@ -285,6 +298,8 @@
       </div>
     </div>
   </div>
+
+  <button id="btn-show-card" class="btn-mini" title="Show card">👁️</button>
 
   <script>
     // State
@@ -311,6 +326,17 @@
     const btnGps = document.getElementById("btn-gps");
     const btnView = document.getElementById("btn-view");
     const btnWindy = document.getElementById("btn-windy");
+    const btnPray = document.getElementById("btn-pray");
+    const weatherCard = document.getElementById("weather-card");
+    const btnShowCard = document.getElementById("btn-show-card");
+    document.getElementById("btn-hide").addEventListener("click", () => {
+      weatherCard.style.display = "none";
+      btnShowCard.style.display = "block";
+    });
+    btnShowCard.addEventListener("click", () => {
+      weatherCard.style.display = "";
+      btnShowCard.style.display = "none";
+    });
     const localhostReminder = document.getElementById("localhost-reminder");
     const btnYtInfo = document.getElementById("btn-yt-info");
 
@@ -610,6 +636,16 @@
     }
 
     btnGps.addEventListener("click", requestPreciseGps);
+    if (btnPray) btnPray.addEventListener("click", () => {
+      const url = `http://mrc-is.github.io/bmk/Prayer.HTM`;
+const w = Math.min(360, window.screen.width - 40);
+const h = Math.min(620, window.screen.height - 40);
+const left = Math.round((window.screen.width - w) / 2);
+const top = Math.round((window.screen.height - h) / 2);
+const popup = window.open( url, "PrayTime", `popup=yes,width=${w},height=${h},left=${left},top=${top},resizable=yes,scrollbars=yes` );
+    // 5 sec to chk prayer
+if (popup) { setTimeout(() => { popup.close(); }, 5000); }
+    });
     if (btnWindy) btnWindy.addEventListener("click", () => {
       const url = `https://www.windy.com/${currentLat.toFixed(4)}/${currentLon.toFixed(4)}?rain,${currentLat.toFixed(4)},${currentLon.toFixed(4)},11`;
       const w = Math.min(1100, window.screen.width - 40);
@@ -944,6 +980,12 @@
     // =========================================================
     // YouTube Live Background + Fast Parallel Check + 15m Recovery
     // =========================================================
+    const FLA = [
+      { id: "bM0GplM_vPY", label: "-Fort Lauderdale" },
+    ];
+    const THA = [
+      { id: "Fw9hgttWzIg", label: "-Koh Samui" },
+    ];
     const SG = [
       { id: "rHhRwv--W5Y", label: "-WeatherSG" },
       { id: "-PWMxjBgr0k", label: "-CNA1" },
@@ -958,7 +1000,18 @@
     const KOR = [
       { id: "yl11N0NuHVQ", label: "-Korea" },
     ];
-    const YT_STREAMS = KOR;
+    const YT_GROUPS = (() => {
+      const groups = {};
+      const src = [...document.scripts].map(s => s.textContent).join("\n");
+      for (const m of src.matchAll(/const\s+([A-Z][A-Z0-9_]*)\s*=\s*\[([\s\S]*?)\];/g)) {
+        const streams = [...m[2].matchAll(/id:\s*"([^"]+)"\s*,\s*label:\s*"([^"]*)"/g)]
+          .map(x => ({ id: x[1], label: x[2] }));
+        if (streams.length) groups[m[1]] = streams;
+      }
+      return Object.keys(groups).length ? groups : { SG, KOR };
+    })();
+    let currentYtGroup = "KOR"; // default group
+    let YT_STREAMS = YT_GROUPS[currentYtGroup];
     const OFFLINE_GRACE_MS = 8000;          // 8s grace for brief network drops
     const RECOVERY_INTERVAL_MS = 900000;    // 15 minutes (15 * 60 * 1000)
     const STREAM_PROBE_TIMEOUT_MS = 2000;   // 2s max parallel check for all YouTube links
@@ -1079,16 +1132,37 @@
       setInterval(checkAndRefresh, 500);
     }
 
+    function buildStreamDropdown() {
+      const sel = document.getElementById("yt-group-select");
+      if (!sel || sel.options.length) return;
+      for (const group of Object.keys(YT_GROUPS)) {
+        const o = document.createElement("option");
+        o.value = group; o.textContent = group;
+        sel.appendChild(o);
+      }
+      sel.value = currentYtGroup;
+      sel.addEventListener("change", async () => {
+        if (!YT_GROUPS[sel.value]) return;
+        currentYtGroup = sel.value;
+        YT_STREAMS = YT_GROUPS[currentYtGroup];
+        consecutiveStreamErrors = 0;
+        const idx = await checkAllStreamsFast();
+        loadStreamAtIndex(idx >= 0 ? idx : 0);
+        startYtRotation();
+      });
+    }
+
     function updateStreamBox(videoId) {
       if (!ytStreamBox) return;
+      buildStreamDropdown();
       if (ytFailed || ytBlocked || bgMode !== "youtube" || !videoId) {
         ytStreamBox.style.display = "none";
-        ytStreamBox.textContent = "";
         return;
       }
       const stream = YT_STREAMS.find(s => s.id === videoId);
-      ytStreamBox.style.display = "block";
-      ytStreamBox.textContent = `ID:${videoId} ${stream ? stream.label : "-..-"}`;
+      document.getElementById("yt-stream-label").textContent = `ID:${videoId} ${stream ? stream.label : "-..-"}`;
+      document.getElementById("yt-group-select").value = currentYtGroup;
+      ytStreamBox.style.display = "flex";
     }
 
     function stopYtRotation() {
