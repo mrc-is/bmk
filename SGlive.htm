@@ -414,17 +414,17 @@
 
     function updateMapFrame(lat, lon) {
       const LABEL_YT = `<span style="color:#ff0000">\u{25B6}\u{FE0E}</span> ᴸᶦᵛᵉCam`;
-      const LABEL_3D   = "3D\u{1F5FA}\u{FE0F}";
+      const LABEL_3D   = "\u{1F4E1}\u{1F5FA}\u{FE0F}";
       const LABEL_360  = "\u{1F3D8}\u{FE0F} 360\u{00B0}";
       if (!ytFailed) { mapFrame.style.display = "none"; } else { mapFrame.style.display = "block"; }
       if (viewMode === "streetview") {
         mapFrame.src = `https://maps.google.com/maps?q=&layer=c&cbll=${lat},${lon}&cbp=11,0,0,0,0&output=svembed`;
         btnView.textContent = LABEL_3D;
-        btnView.title = "3D Map (next: " + (ytBlocked ? "360° Street View" : "▶️ᴸᶦᵛᵉCam") + ")";
+        btnView.title = "" + (ytBlocked ? "360° Street View" : "ᶜʰᵏ 🛰️ᵐᵃᵖ ᵛˢ ᴳᴳᴸᵐᵃᵖ") + "";
       } else {
         mapFrame.src = `https://maps.google.com/maps?q=${lat},${lon}&t=k&z=18&ie=UTF8&iwloc=&output=embed`;
         btnView.innerHTML = ytBlocked ? LABEL_360 : LABEL_YT;
-        btnView.title = ytBlocked ? "360° Street View" : "▶️ᴸᶦᵛᵉCam";
+        btnView.title = ytBlocked ? "360° Street View" : "ᴸᶦᵛᵉCam";
       }
     }
 
@@ -1154,6 +1154,7 @@ if (popup) { setTimeout(() => { popup.close(); }, 5000); }
         if (!YT_GROUPS[sel.value]) return;
         currentYtGroup = sel.value;
         YT_STREAMS = YT_GROUPS[currentYtGroup];
+        updateStreamClock();
         consecutiveStreamErrors = 0;
         const idx = await checkAllStreamsFast();
         loadStreamAtIndex(idx >= 0 ? idx : 0);
@@ -1161,6 +1162,18 @@ if (popup) { setTimeout(() => { popup.close(); }, 5000); }
       });
     }
 
+    const GROUP_TZ = { SG: "Asia/Singapore", KOR: "Asia/Seoul", THA: "Asia/Bangkok", FLA: "America/New_York" };
+    let ytClockTimer = null, ytClockLabel = "";
+    function updateStreamClock() {
+      const el = document.getElementById("yt-stream-label");
+      if (!el) return;
+      const tz = GROUP_TZ[currentYtGroup] || "Asia/Singapore";
+      const now = new Date();
+      const date = now.toLocaleDateString("en-GB", { timeZone: tz, day: "2-digit", month: "short" });
+      const time = now.toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+      el.textContent = `${date} ${time} ${ytClockLabel}`;
+      el.title = `${currentYtGroup} time (${tz})`;
+    }
     function updateStreamBox(videoId) {
       if (!ytStreamBox) return;
       buildStreamDropdown();
@@ -1169,8 +1182,10 @@ if (popup) { setTimeout(() => { popup.close(); }, 5000); }
         return;
       }
       const stream = YT_STREAMS.find(s => s.id === videoId);
-      document.getElementById("yt-stream-label").textContent = `ID:${videoId} ${stream ? stream.label : "-..-"}`;
+      ytClockLabel = stream ? stream.label : "-..-";
       document.getElementById("yt-group-select").value = currentYtGroup;
+      updateStreamClock();
+      if (!ytClockTimer) ytClockTimer = setInterval(updateStreamClock, 1000);
       ytStreamBox.style.display = "flex";
     }
 
