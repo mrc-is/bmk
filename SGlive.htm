@@ -660,7 +660,8 @@ if (popup) { setTimeout(() => { popup.close(); }, 5000); }
     });
     if (btnGmap) btnGmap.addEventListener("click", () => {
       const url = `https://www.google.com/maps/place/@${currentLat.toFixed(6)},${currentLon.toFixed(6)},17z`;
-      window.open(url, "SGliveGMap");
+      const gmapWin = window.open(url, "SGliveGMap");
+      if (gmapWin) gmapWin.focus();
     });
     btnView.addEventListener("click", () => {
       if (bgMode === "youtube") { viewMode = "streetview"; fallbackToMap("manual switch to map", true); return; }
