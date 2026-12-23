@@ -1413,6 +1413,7 @@
       if (ytWrap) ytWrap.style.visibility = "hidden";
       updateStreamBox(YT_STREAMS[currentYtIndex].id);
       ytPlayer = new YT.Player("yt-player", {
+        host: "https://www.youtube-nocookie.com",
         videoId: YT_STREAMS[currentYtIndex].id,
         playerVars: {
           autoplay: 1, mute: 1, controls: 0, showinfo: 0, rel: 0,
