@@ -23,7 +23,7 @@
     }
 
     #prayer-card {
-      width: 370px;
+      width: 390px;
       max-width: 100%;
       background: rgba(15, 23, 42, 0.85);
       backdrop-filter: blur(14px);
@@ -39,7 +39,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
       padding-bottom: 10px;
       border-bottom: 1px solid rgba(148, 163, 184, 0.14);
     }
@@ -92,7 +92,7 @@
       flex-shrink: 0;
     }
 
-    .method-select {
+    .select-control {
       background: rgba(30, 41, 59, 0.9);
       color: #f1f5f9;
       border: 1px solid rgba(148, 163, 184, 0.25);
@@ -114,8 +114,18 @@
       transition: background 0.15s;
     }
 
-    .btn-mini:hover, .method-select:hover {
+    .btn-mini:hover, .select-control:hover {
       background: rgba(51, 65, 85, 0.95);
+    }
+
+    .sub-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 11px;
+      color: #94a3b8;
     }
 
     .title-row {
@@ -144,6 +154,10 @@
       border: 1px solid rgba(56, 189, 248, 0.25);
       padding: 2px 8px;
       border-radius: 999px;
+      max-width: 100%;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .prayer-list {
@@ -183,6 +197,13 @@
       color: #94a3b8;
       padding: 16px 0;
     }
+
+    .note-text {
+      margin-top: 10px;
+      text-align: center;
+      font-size: 10px;
+      color: #64748b;
+    }
   </style>
 </head>
 <body>
@@ -197,28 +218,57 @@
         <div id="coords-display" class="coords-text">--.----, --.----</div>
       </div>
       <div class="controls">
-        <select id="method-select" class="method-select" title="Calculation Standard">
-          <option value="11" selected>MUIS (SG/MY)</option>
-          <option value="auto">Auto (Local)</option>
+        <select id="method-select" class="select-control" title="Calculation Standard">
+          <option value="11">MUIS (SG/MY)</option>
+          <option value="3" selected>MWL (Global)</option>
+          <option value="5">Egyptian (EG)</option>
+          <option value="2">ISNA (US/CA)</option>
+          <option value="4">Umm al-Qura (SA)</option>
+          <option value="auto">Auto (API)</option>
         </select>
         <button id="btn-gps" class="btn-mini" title="Refresh Precise GPS">📍</button>
       </div>
     </div>
 
+    <div class="sub-controls">
+      <label for="school-select">Asr Madhhab:</label>
+      <select id="school-select" class="select-control" title="Asr Calculation School">
+        <option value="0" selected>Shafi / Standard (0)</option>
+        <option value="1">Hanafi (1)</option>
+      </select>
+    </div>
+
     <div class="title-row">
       <h1>Prayer Times</h1>
       <div id="date-display" class="date-text">Fetching date...</div>
-      <div id="method-badge" class="method-badge">Standard: MUIS (20° / 18°)</div>
+      <div id="method-badge" class="method-badge">Standard: Loading...</div>
     </div>
 
     <ul id="prayer-list" class="prayer-list">
       <li class="status-msg">Detecting location...</li>
     </ul>
+
+    <div class="note-text">Country defaults are approximations; today's times cache locally.</div>
   </div>
 
   <script>
+    const METHOD_STORAGE_KEY = "prayer_country_methods_v1";
+    const SCHOOL_STORAGE_KEY = "prayer_asr_school_v1";
+    const CACHE_STORAGE_KEY = "prayer_daily_cache_v1";
+
+    const COUNTRY_DEFAULTS = {
+      SG: "11",
+      MY: "11",
+      EG: "5",
+      US: "2",
+      CA: "2",
+      SA: "4"
+    };
+
     let currentLat = 1.3509;
     let currentLon = 103.9398;
+    let currentCountry = "SG";
+    let methodSource = "Default for SG";
 
     const statusDot = document.getElementById("status-dot");
     const locStatus = document.getElementById("loc-status");
@@ -228,8 +278,138 @@
     const prayerList = document.getElementById("prayer-list");
     const btnGps = document.getElementById("btn-gps");
     const methodSelect = document.getElementById("method-select");
+    const schoolSelect = document.getElementById("school-select");
 
     const targetPrayers = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+
+    function getLocalDateKey() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function loadSavedMethods() {
+      try {
+        return JSON.parse(localStorage.getItem(METHOD_STORAGE_KEY) || "{}");
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveCountryMethod(countryCode, methodValue) {
+      if (!countryCode) return;
+      try {
+        const map = loadSavedMethods();
+        map[countryCode.toUpperCase()] = methodValue;
+        localStorage.setItem(METHOD_STORAGE_KEY, JSON.stringify(map));
+      } catch (e) {}
+    }
+
+    function loadSavedSchool() {
+      try {
+        const saved = localStorage.getItem(SCHOOL_STORAGE_KEY);
+        return saved === "1" ? "1" : "0";
+      } catch (e) {
+        return "0";
+      }
+    }
+
+    function saveSchool(schoolValue) {
+      try {
+        localStorage.setItem(SCHOOL_STORAGE_KEY, schoolValue);
+      } catch (e) {}
+    }
+
+    function buildCacheKey(lat, lon, method, school, dateKey = getLocalDateKey()) {
+      const rLat = Number(lat).toFixed(2);
+      const rLon = Number(lon).toFixed(2);
+      return `${dateKey}|${rLat},${rLon}|m=${method}|s=${school}`;
+    }
+
+    function readCache(key) {
+      try {
+        const raw = localStorage.getItem(CACHE_STORAGE_KEY);
+        if (!raw) return null;
+        const cache = JSON.parse(raw);
+        return cache[key] || null;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function writeCache(key, payload) {
+      try {
+        const raw = localStorage.getItem(CACHE_STORAGE_KEY);
+        const cache = raw ? JSON.parse(raw) : {};
+        const today = getLocalDateKey();
+
+        // Prune stale entries from previous days to keep localStorage small
+        for (const existingKey of Object.keys(cache)) {
+          if (!existingKey.startsWith(today + "|")) {
+            delete cache[existingKey];
+          }
+        }
+
+        cache[key] = { ...payload, cachedAt: Date.now() };
+        localStorage.setItem(CACHE_STORAGE_KEY, JSON.stringify(cache));
+      } catch (e) {}
+    }
+
+    function isSingaporeCoords(lat, lon) {
+      return lat >= 1.15 && lat <= 1.48 && lon >= 103.58 && lon <= 104.1;
+    }
+
+    function resolveMethodForCountry(lat, lon, countryCode) {
+      const code = (countryCode || "").toUpperCase();
+      const saved = loadSavedMethods();
+      if (code && saved[code]) {
+        return { method: saved[code], source: "Saved for " + code };
+      }
+      if (code && COUNTRY_DEFAULTS[code]) {
+        return { method: COUNTRY_DEFAULTS[code], source: "Default for " + code };
+      }
+      if (!code && isSingaporeCoords(lat, lon)) {
+        return { method: "11", source: "Default for SG" };
+      }
+      return { method: "3", source: code ? "MWL fallback for " + code : "MWL fallback" };
+    }
+
+    function syncMethodForLocation(lat, lon, countryCode) {
+      const resolved = resolveMethodForCountry(lat, lon, countryCode);
+      methodSource = resolved.source;
+      if (methodSelect.value !== resolved.method) {
+        methodSelect.value = resolved.method;
+        return true;
+      }
+      return false;
+    }
+
+    function renderSchedule(payload, fromCache = false) {
+      const schoolLabel = schoolSelect.value === "1" ? "Hanafi" : "Shafi";
+      dateDisplay.textContent = payload.readableDate + " • " + payload.hijriText;
+      const cacheTag = fromCache ? " • Cached" : "";
+      methodBadge.textContent = `Standard: ${payload.methodName} • ${schoolLabel} (${methodSource}${cacheTag})`;
+
+      prayerList.innerHTML = "";
+      targetPrayers.forEach(prayer => {
+        const li = document.createElement("li");
+        li.className = "prayer-item";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "prayer-name";
+        nameSpan.textContent = prayer;
+
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "prayer-time";
+        timeSpan.textContent = payload.timings[prayer];
+
+        li.appendChild(nameSpan);
+        li.appendChild(timeSpan);
+        prayerList.appendChild(li);
+      });
+    }
 
     async function fetchWithTimeout(url, options = {}, timeoutMs = 5000) {
       const controller = new AbortController();
@@ -245,78 +425,104 @@
       try {
         const geoUrl = "https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=" + lat + "&longitude=" + lon + "&localityLanguage=en";
         const res = await fetchWithTimeout(geoUrl, {}, 3500);
+        if (!res.ok) return;
         const data = await res.json();
         const city = data.city || data.locality || data.principalSubdivision;
-        const country = data.countryCode || data.countryName;
+        const countryCode = data.countryCode || null;
         if (city) {
-          locStatus.textContent = prefix + ": " + city + (country ? ", " + country : "");
+          locStatus.textContent = prefix + ": " + city + (countryCode ? ", " + countryCode : "");
+        }
+        if (countryCode) {
+          currentCountry = countryCode.toUpperCase();
+          syncMethodForLocation(lat, lon, currentCountry);
+          fetchPrayerTimes(lat, lon);
         }
       } catch (e) {}
     }
 
     async function fetchPrayerTimes(lat, lon) {
+      const chosenMethod = methodSelect.value;
+      const chosenSchool = schoolSelect.value;
+      const cacheKey = buildCacheKey(lat, lon, chosenMethod, chosenSchool);
+      const cached = readCache(cacheKey);
+
+      if (cached && !navigator.onLine) {
+        renderSchedule(cached, true);
+        return;
+      }
+
       try {
-        const chosenMethod = methodSelect.value;
         const methodParam = chosenMethod === "auto" ? "" : "&method=" + chosenMethod;
-        const url = "https://api.aladhan.com/v1/timings?latitude=" + lat + "&longitude=" + lon + methodParam;
+        const schoolParam = "&school=" + chosenSchool;
+        const url = "https://api.aladhan.com/v1/timings?latitude=" + lat + "&longitude=" + lon + methodParam + schoolParam;
 
         const res = await fetchWithTimeout(url, {}, 6000);
         if (!res.ok) throw new Error("HTTP " + res.status);
 
         const data = await res.json();
         if (data.code === 200) {
-          const timings = data.data.timings;
-          const readableDate = data.data.date.readable;
           const hijri = data.data.date.hijri;
-          const activeMethodName = (data.data.meta && data.data.meta.method && data.data.meta.method.name) ? data.data.meta.method.name : "MUIS";
+          const payload = {
+            timings: data.data.timings,
+            readableDate: data.data.date.readable,
+            hijriText: `${hijri.day} ${hijri.month.en} ${hijri.year}`,
+            methodName: (data.data.meta && data.data.meta.method && data.data.meta.method.name)
+              ? data.data.meta.method.name
+              : "MWL"
+          };
 
-          dateDisplay.textContent = readableDate + " • " + hijri.day + " " + hijri.month.en + " " + hijri.year;
-          methodBadge.textContent = "Standard: " + activeMethodName;
-
-          prayerList.innerHTML = "";
-          targetPrayers.forEach(prayer => {
-            const li = document.createElement("li");
-            li.className = "prayer-item";
-            li.innerHTML = '<span class="prayer-name">' + prayer + '</span><span class="prayer-time">' + timings[prayer] + '</span>';
-            prayerList.appendChild(li);
-          });
+          writeCache(cacheKey, payload);
+          renderSchedule(payload, false);
         } else {
           throw new Error("API code " + data.code);
         }
       } catch (err) {
+        if (cached) {
+          renderSchedule(cached, true);
+          return;
+        }
         dateDisplay.textContent = "Unable to load schedule";
-        prayerList.innerHTML = '<li class="status-msg">Prayer times unavailable (' + err.message + ')</li>';
+        prayerList.innerHTML = "";
+        const msgLi = document.createElement("li");
+        msgLi.className = "status-msg";
+        msgLi.textContent = "Prayer times unavailable (" + err.message + ")";
+        prayerList.appendChild(msgLi);
       }
     }
 
-    function applyLocation(lat, lon, label, isFallback = false) {
+    function applyLocation(lat, lon, label, isFallback = false, countryCode = null) {
       currentLat = lat;
       currentLon = lon;
+      if (countryCode) currentCountry = countryCode.toUpperCase();
       locStatus.textContent = label;
       coordsDisplay.textContent = lat.toFixed(4) + ", " + lon.toFixed(4);
       statusDot.className = isFallback ? "status-dot fallback" : "status-dot";
+      syncMethodForLocation(lat, lon, countryCode);
       fetchPrayerTimes(lat, lon);
     }
 
     async function fetchIpFallback() {
       const apis = [
         "https://ipapi.co/json/",
-        "http://ip-api.com/json/?fields=status,lat,lon,city,countryCode"
+        "https://https://ip-api.com/json/?fields=status,lat,lon,city,countryCode".replace("https://https://", "https://")
       ];
       for (const url of apis) {
         try {
           const res = await fetchWithTimeout(url, {}, 4000);
+          if (!res.ok) continue;
           const data = await res.json();
+          if (data.status && data.status !== "success") continue;
           const lat = data.latitude ?? data.lat;
           const lon = data.longitude ?? data.lon;
+          const code = data.countryCode || data.country_code || null;
           if (lat && lon) {
-            const place = data.city ? data.city + (data.countryCode ? ", " + data.countryCode : "") : "Detected";
-            applyLocation(lat, lon, "IP: " + place, true);
+            const place = data.city ? data.city + (code ? ", " + code : "") : "Detected";
+            applyLocation(lat, lon, "IP: " + place, true, code);
             return;
           }
         } catch (e) {}
       }
-      applyLocation(currentLat, currentLon, "Default: Singapore, SG", true);
+      applyLocation(currentLat, currentLon, "Default: Singapore, SG", true, "SG");
     }
 
     function requestPreciseGps() {
@@ -348,10 +554,25 @@
     }
 
     btnGps.addEventListener("click", requestPreciseGps);
-    methodSelect.addEventListener("change", () => fetchPrayerTimes(currentLat, currentLon));
+
+    methodSelect.addEventListener("change", () => {
+      saveCountryMethod(currentCountry, methodSelect.value);
+      methodSource = "Saved for " + currentCountry;
+      fetchPrayerTimes(currentLat, currentLon);
+    });
+
+    schoolSelect.addEventListener("change", () => {
+      saveSchool(schoolSelect.value);
+      fetchPrayerTimes(currentLat, currentLon);
+    });
 
     document.addEventListener("DOMContentLoaded", () => {
-      applyLocation(currentLat, currentLon, "Locating...", true);
+      schoolSelect.value = loadSavedSchool();
+      const initialCache = readCache(buildCacheKey(currentLat, currentLon, methodSelect.value, schoolSelect.value));
+      if (initialCache) {
+        renderSchedule(initialCache, true);
+      }
+      applyLocation(currentLat, currentLon, "Locating...", true, "SG");
       requestPreciseGps();
     });
   </script>
