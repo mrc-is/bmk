@@ -356,6 +356,7 @@
       const btn = document.getElementById("btn-cover");
       const pop = window.open("about:blank", "_blank");
       if (!pop) { if (btn) btn.textContent = "blocked!"; return; }
+      if (btn) btn.textContent = "auto 3s";
       try {
         pop.document.write(
           "<title>Cover 3s</title>" +
@@ -1278,6 +1279,7 @@
 
     function loadStreamAtIndex(idx) {
       if (ytFailed || ytBlocked || bgMode !== "youtube" || !YT_STREAMS.length) return;
+      coverBriefly(); // auto change tab while new stream loads (pre-roll chance)
       currentYtIndex = ((idx % YT_STREAMS.length) + YT_STREAMS.length) % YT_STREAMS.length;
       const next = YT_STREAMS[currentYtIndex];
       updateStreamBox(next.id);
