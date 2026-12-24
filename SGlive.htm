@@ -347,10 +347,15 @@
     });
     // Cover briefly: open a new TAB so this tab becomes document.hidden=true,
     // wait 3s, close it, focus returns here. (Popup window did not fully cover.)
-    document.getElementById("btn-cover").addEventListener("click", (ev) => {
-      const btn = ev.currentTarget;
+    // Auto-open only works if popups are ALLOWED for this page in browser settings;
+    // otherwise window.open returns null and button shows "blocked!".
+    let lastCoverAt = 0;
+    function coverBriefly() {
+      if (Date.now() - lastCoverAt < 20000) return; // cooldown, avoid loop
+      lastCoverAt = Date.now();
+      const btn = document.getElementById("btn-cover");
       const pop = window.open("about:blank", "_blank");
-      if (!pop) { btn.textContent = "blocked!"; return; }
+      if (!pop) { if (btn) btn.textContent = "blocked!"; return; }
       try {
         pop.document.write(
           "<title>Cover 3s</title>" +
@@ -360,13 +365,13 @@
         pop.document.close();
       } catch (e) { /* file:// may block write; closing below still works */ }
       try { pop.focus(); } catch (e) {}
-      // Hidden-tab timers are clamped to 1s, so 3000 still fires at ~3s
       setTimeout(() => {
         try { if (!pop.closed) pop.close(); } catch (e) {}
         window.focus();
-        btn.textContent = "\u{1FAE3} 3s";
+        if (btn) btn.textContent = "\u{1FAE3} 3s";
       }, 3000);
-    });
+    }
+    document.getElementById("btn-cover").addEventListener("click", coverBriefly);
 
     const ytErrorBox = document.getElementById("yt-error-box");
     const btnYtInfo = document.getElementById("btn-yt-info");
@@ -1155,6 +1160,7 @@
           const data = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
           const expected = YT_STREAMS[currentYtIndex] && YT_STREAMS[currentYtIndex].id;
           if (!data || !data.video_id || !expected || data.video_id === expected) return;
+          coverBriefly(); // ad detected -> auto change tab for 3s
           const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
           if (!dur || !isFinite(dur) || dur <= 0) return;
           if (Date.now() - ytLastAdSeek < 1500) return;
