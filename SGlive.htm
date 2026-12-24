@@ -348,12 +348,12 @@
     // wait 1s, close it, focus returns here. (Popup window did not fully cover.)
     // Auto-open only works if popups are ALLOWED for this page in browser settings;
     // otherwise window.open returns null and nothing happens.
-    let lastCoverAt = 0;
-    function coverBriefly() {
-      // Only document.hidden: if user is on another tab, this tab is
-      // already hidden (ads deferred), so do not steal focus.
-      // Do NOT check hasFocus() - it blocked covering in THA/FLA.
-      if (document.hidden) return;
+    let lastCoverAt = 0, lastCoveredAdId = "";
+    function coverBriefly(adId = null) {
+      // Only cover when this tab is visible AND focused. If user is on
+      // another tab/window, this tab is already hidden (ads deferred),
+      // so opening a cover tab would only steal their focus.
+      if (document.hidden || !document.hasFocus()) return;
       if (Date.now() - lastCoverAt < 20000) return; // cooldown, avoid loop
       lastCoverAt = Date.now();
       const pop = window.open("about:blank", "_blank");
@@ -1184,7 +1184,7 @@
           const data = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
           const expected = YT_STREAMS[currentYtIndex] && YT_STREAMS[currentYtIndex].id;
           if (!data || !data.video_id || !expected || data.video_id === expected) return;
-          coverBriefly(); // ad detected -> auto change tab for 1s
+          coverBriefly(data.video_id); // ad detected -> auto change tab for 1s
           const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
           if (!dur || !isFinite(dur) || dur <= 0) return;
           if (Date.now() - ytLastAdSeek < 1500) return;
@@ -1279,8 +1279,8 @@
       const date = now.toLocaleDateString("en-GB", { timeZone: tz, day: "2-digit", month: "short" });
       const time = now.toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
       const hol = todayHoliday(currentYtGroup, tz);
-      el.textContent = `${date} ${time} ${ytClockLabel}` + (hol ? ` (${hol.name || hol.localName})` : "");
-      el.title = `${currentYtGroup} time (${tz})` + (hol ? ` - Public holiday: ${hol.localName || hol.name}` : "");
+      el.textContent = `${date} ${time} ${ytClockLabel}` + (hol ? ` (${hol.localName || hol.name})` : "");
+      el.title = `${currentYtGroup} time (${tz})` + (hol ? ` - Public holiday: ${hol.name}` : "");
     }
     function updateStreamBox(videoId) {
       if (!ytStreamBox) return;
@@ -1303,7 +1303,8 @@
 
     function loadStreamAtIndex(idx) {
       if (ytFailed || ytBlocked || bgMode !== "youtube" || !YT_STREAMS.length) return;
-      coverBriefly(); // auto change tab while new stream loads (pre-roll chance)
+      // No cover here: it fires before the ad loads and its 20s cooldown
+      // then blocks the real ad cover. Ad detection covers instead.
       currentYtIndex = ((idx % YT_STREAMS.length) + YT_STREAMS.length) % YT_STREAMS.length;
       const next = YT_STREAMS[currentYtIndex];
       updateStreamBox(next.id);
