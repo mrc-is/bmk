@@ -288,7 +288,6 @@
         <button id="btn-view" class="btn-mini" title="360° Street View">🏘️ 360°</button>
         <button id="btn-windy" class="btn-mini" title="Windy.com">🌩️</button>
         <button id="btn-gmap" class="btn-mini" title="Google Maps">🗺️</button>
-        <button id="btn-cover" class="btn-mini" title="Cover this window for 1s">🫣 1s</button>
         <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
       </div>
     </div>
@@ -348,15 +347,13 @@
     // Cover briefly: open a new TAB so this tab becomes document.hidden=true,
     // wait 1s, close it, focus returns here. (Popup window did not fully cover.)
     // Auto-open only works if popups are ALLOWED for this page in browser settings;
-    // otherwise window.open returns null and button shows "blocked!".
+    // otherwise window.open returns null and nothing happens.
     let lastCoverAt = 0;
     function coverBriefly() {
       if (Date.now() - lastCoverAt < 20000) return; // cooldown, avoid loop
       lastCoverAt = Date.now();
-      const btn = document.getElementById("btn-cover");
       const pop = window.open("about:blank", "_blank");
-      if (!pop) { if (btn) btn.textContent = "blocked!"; return; }
-      if (btn) btn.textContent = "auto 1s";
+      if (!pop) return; // auto-open blocked: allow popups for this page
       try {
         pop.document.write(
           "<title>Cover 1s</title>" +
@@ -369,10 +366,8 @@
       setTimeout(() => {
         try { if (!pop.closed) pop.close(); } catch (e) {}
         window.focus();
-        if (btn) btn.textContent = "\u{1FAE3} 1s";
       }, 1000);
     }
-    document.getElementById("btn-cover").addEventListener("click", coverBriefly);
 
     const ytErrorBox = document.getElementById("yt-error-box");
     const btnYtInfo = document.getElementById("btn-yt-info");
