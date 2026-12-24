@@ -1022,6 +1022,29 @@
       { group: "FLA", minLat: 24.4, maxLat: 31.1, minLon: -87.7, maxLon: -79.9 }
     ];
     const GROUP_TZ = { SG: "Asia/Singapore", KOR: "Asia/Seoul", THA: "Asia/Bangkok", FLA: "America/New_York" };
+    const GROUP_COUNTRY = { SG: "SG", KOR: "KR", THA: "TH", FLA: "US" };
+    const holidayCache = {}, holidayPending = new Set();
+    async function ensureHolidays(group) {
+      const cc = GROUP_COUNTRY[group]; if (!cc || holidayCache[group] || holidayPending.has(group)) return;
+      const tz = GROUP_TZ[group] || "UTC";
+      const year = new Date().toLocaleDateString("en-CA", { timeZone: tz }).slice(0, 4);
+      const key = `holidays_${cc}_${year}`;
+      try { const saved = localStorage.getItem(key); if (saved) { holidayCache[group] = JSON.parse(saved); updateStreamClock(); return; } } catch (e) {}
+      holidayPending.add(group);
+      try {
+        const res = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/${cc}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        holidayCache[group] = data;
+        try { localStorage.setItem(key, JSON.stringify(data)); } catch (e) {}
+        updateStreamClock();
+      } catch (e) {} finally { holidayPending.delete(group); }
+    }
+    function todayHoliday(group, tz) {
+      const list = holidayCache[group]; if (!list) { ensureHolidays(group); return null; }
+      const iso = new Date().toLocaleDateString("en-CA", { timeZone: tz });
+      return list.find(h => h.date === iso && (!h.types || h.types.includes("Public"))) || null;
+    }
 
     const warnedMissingGroups = new Set();
 
@@ -1255,8 +1278,9 @@
       const now = new Date();
       const date = now.toLocaleDateString("en-GB", { timeZone: tz, day: "2-digit", month: "short" });
       const time = now.toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
-      el.textContent = `${date} ${time} ${ytClockLabel}`;
-      el.title = `${currentYtGroup} time (${tz})`;
+      const hol = todayHoliday(currentYtGroup, tz);
+      el.textContent = `${date} ${time} ${ytClockLabel}` + (hol ? ` (${hol.name || hol.localName})` : "");
+      el.title = `${currentYtGroup} time (${tz})` + (hol ? ` - Public holiday: ${hol.localName || hol.name}` : "");
     }
     function updateStreamBox(videoId) {
       if (!ytStreamBox) return;
