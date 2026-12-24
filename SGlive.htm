@@ -350,10 +350,10 @@
     // otherwise window.open returns null and nothing happens.
     let lastCoverAt = 0;
     function coverBriefly() {
-      // Only cover when this tab is visible AND focused. If user is on
-      // another tab/window, this tab is already hidden (ads deferred),
-      // so opening a cover tab would only steal their focus.
-      if (document.hidden || !document.hasFocus()) return;
+      // Only document.hidden: if user is on another tab, this tab is
+      // already hidden (ads deferred), so do not steal focus.
+      // Do NOT check hasFocus() - it blocked covering in THA/FLA.
+      if (document.hidden) return;
       if (Date.now() - lastCoverAt < 20000) return; // cooldown, avoid loop
       lastCoverAt = Date.now();
       const pop = window.open("about:blank", "_blank");
