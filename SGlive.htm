@@ -288,7 +288,7 @@
         <button id="btn-view" class="btn-mini" title="360° Street View">🏘️ 360°</button>
         <button id="btn-windy" class="btn-mini" title="Windy.com">🌩️</button>
         <button id="btn-gmap" class="btn-mini" title="Google Maps">🗺️</button>
-        <button id="btn-cover" class="btn-mini" title="Cover this window for 1.5s">🫣 1.5s</button>
+        <button id="btn-cover" class="btn-mini" title="Cover this window for 1s">🫣 1s</button>
         <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
       </div>
     </div>
@@ -346,7 +346,7 @@
       btnShowCard.style.display = "none";
     });
     // Cover briefly: open a new TAB so this tab becomes document.hidden=true,
-    // wait 1.5s, close it, focus returns here. (Popup window did not fully cover.)
+    // wait 1s, close it, focus returns here. (Popup window did not fully cover.)
     // Auto-open only works if popups are ALLOWED for this page in browser settings;
     // otherwise window.open returns null and button shows "blocked!".
     let lastCoverAt = 0;
@@ -356,21 +356,21 @@
       const btn = document.getElementById("btn-cover");
       const pop = window.open("about:blank", "_blank");
       if (!pop) { if (btn) btn.textContent = "blocked!"; return; }
-      if (btn) btn.textContent = "auto 1.5s";
+      if (btn) btn.textContent = "auto 1s";
       try {
         pop.document.write(
-          "<title>Cover 1.5s</title>" +
+          "<title>Cover 1s</title>" +
           "<body style='margin:0;background:#090d16;color:#94a3b8;" +
           "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
-          "covering... back in 1.5s</body>");
+          "covering... back in 1s</body>");
         pop.document.close();
       } catch (e) { /* file:// may block write; closing below still works */ }
       try { pop.focus(); } catch (e) {}
       setTimeout(() => {
         try { if (!pop.closed) pop.close(); } catch (e) {}
         window.focus();
-        if (btn) btn.textContent = "\u{1FAE3} 1.5s";
-      }, 1500);
+        if (btn) btn.textContent = "\u{1FAE3} 1s";
+      }, 1000);
     }
     document.getElementById("btn-cover").addEventListener("click", coverBriefly);
 
@@ -1161,7 +1161,7 @@
           const data = ytPlayer.getVideoData ? ytPlayer.getVideoData() : null;
           const expected = YT_STREAMS[currentYtIndex] && YT_STREAMS[currentYtIndex].id;
           if (!data || !data.video_id || !expected || data.video_id === expected) return;
-          coverBriefly(); // ad detected -> auto change tab for 3s
+          coverBriefly(); // ad detected -> auto change tab for 1s
           const dur = ytPlayer.getDuration ? ytPlayer.getDuration() : 0;
           if (!dur || !isFinite(dur) || dur <= 0) return;
           if (Date.now() - ytLastAdSeek < 1500) return;
