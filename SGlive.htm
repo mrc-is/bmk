@@ -345,18 +345,22 @@
       weatherCard.style.display = "";
       btnShowCard.style.display = "none";
     });
-    // Cover briefly + visible diagnostics on the button itself
+    // Cover briefly: open a new TAB so this tab becomes document.hidden=true,
+    // wait 3s, close it, focus returns here. (Popup window did not fully cover.)
     document.getElementById("btn-cover").addEventListener("click", (ev) => {
       const btn = ev.currentTarget;
-      btn.textContent = "clicked";
       const pop = window.open("about:blank", "_blank");
       if (!pop) { btn.textContent = "blocked!"; return; }
-      btn.textContent = "opened";
       try {
-        pop.document.write("<title>Cover 3s</title><body style='margin:0;background:#090d16;color:#94a3b8;font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>covering... back in 3s</body>");
+        pop.document.write(
+          "<title>Cover 3s</title>" +
+          "<body style='margin:0;background:#090d16;color:#94a3b8;" +
+          "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
+          "covering... back in 3s</body>");
         pop.document.close();
-      } catch (e) { btn.textContent = "write err"; }
+      } catch (e) { /* file:// may block write; closing below still works */ }
       try { pop.focus(); } catch (e) {}
+      // Hidden-tab timers are clamped to 1s, so 3000 still fires at ~3s
       setTimeout(() => {
         try { if (!pop.closed) pop.close(); } catch (e) {}
         window.focus();
