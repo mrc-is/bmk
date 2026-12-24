@@ -356,10 +356,10 @@
       if (!pop) return; // auto-open blocked: allow popups for this page
       try {
         pop.document.write(
-          "<title>Cover 1s</title>" +
+          "<title>RemovingAds 1s</title>" +
           "<body style='margin:0;background:#090d16;color:#94a3b8;" +
           "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
-          "covering... back in 1s</body>");
+          "</body>");
         pop.document.close();
       } catch (e) { /* file:// may block write; closing below still works */ }
       try { pop.focus(); } catch (e) {}
