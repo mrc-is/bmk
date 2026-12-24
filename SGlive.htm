@@ -288,6 +288,7 @@
         <button id="btn-view" class="btn-mini" title="360° Street View">🏘️ 360°</button>
         <button id="btn-windy" class="btn-mini" title="Windy.com">🌩️</button>
         <button id="btn-gmap" class="btn-mini" title="Google Maps">🗺️</button>
+        <button id="btn-cover" class="btn-mini" title="Cover this window for 3s">🫣 3s</button>
         <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
       </div>
     </div>
@@ -344,6 +345,33 @@
       weatherCard.style.display = "";
       btnShowCard.style.display = "none";
     });
+    // Cover this window with a maximised popup for 3s, then it closes itself.
+    // Timer lives in the popup (foreground), so it is not throttled like this page.
+    document.getElementById("btn-cover").addEventListener("click", () => {
+      const left = screen.availLeft || 0, top = screen.availTop || 0;
+      const w = screen.availWidth, h = screen.availHeight;
+      const pop = window.open("about:blank", "Cover3s",
+        `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+      if (!pop) { alert("Popup blocked - allow popups for this page"); return; }
+      try {
+        pop.moveTo(left, top);
+        pop.resizeTo(w, h);
+        pop.document.write(
+          "<title>Cover</title>" +
+          "<body style='margin:0;background:#090d16;color:#94a3b8;" +
+          "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
+          "<div id='n'>3</div><script>" +
+          "let n=3;const el=document.getElementById('n');" +
+          "const t=setInterval(()=>{n--;if(n<=0){clearInterval(t);window.close();}" +
+          "else el.textContent=n;},1000);" +
+          "<\/script></body>");
+        pop.document.close();
+        pop.focus();
+      } catch (e) {}
+      // Fallback only: opener timers may be throttled while covered
+      setTimeout(() => { try { if (!pop.closed) pop.close(); } catch (e) {} window.focus(); }, 4000);
+    });
+
     const ytErrorBox = document.getElementById("yt-error-box");
     const btnYtInfo = document.getElementById("btn-yt-info");
 
