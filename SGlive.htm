@@ -366,10 +366,11 @@
           "</body>");
         pop.document.close();
       } catch (e) { /* file:// may block write; closing below still works */ }
-      try { pop.focus(); } catch (e) {}
+      // no pop.focus(): new tab is already focused; explicit focus steals from other windows
       setTimeout(() => {
         try { if (!pop.closed) pop.close(); } catch (e) {}
-        window.focus();
+        // no window.focus(): closing cover tab returns to this tab by itself,
+        // without yanking this window in front of whatever user switched to
       }, 1000);
     }
 
