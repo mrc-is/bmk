@@ -345,31 +345,28 @@
       weatherCard.style.display = "";
       btnShowCard.style.display = "none";
     });
-    // Cover this window with a maximised popup for 3s, then it closes itself.
-    // Timer lives in the popup (foreground), so it is not throttled like this page.
+    // Cover briefly: open a new TAB (not popup window) so this tab really
+    // becomes document.hidden=true, wait 3s, close it, focus returns here.
+    // A popup window often does not fully cover, so hidden stayed false.
     document.getElementById("btn-cover").addEventListener("click", () => {
-      const left = screen.availLeft || 0, top = screen.availTop || 0;
-      const w = screen.availWidth, h = screen.availHeight;
-      const pop = window.open("about:blank", "Cover3s",
-        `popup=yes,width=${w},height=${h},left=${left},top=${top}`);
+      const pop = window.open("about:blank", "_blank");
       if (!pop) { alert("Popup blocked - allow popups for this page"); return; }
       try {
-        pop.moveTo(left, top);
-        pop.resizeTo(w, h);
         pop.document.write(
-          "<title>Cover</title>" +
+          "<title>Cover 3s</title>" +
           "<body style='margin:0;background:#090d16;color:#94a3b8;" +
           "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
-          "<div id='n'>3</div><script>" +
-          "let n=3;const el=document.getElementById('n');" +
-          "const t=setInterval(()=>{n--;if(n<=0){clearInterval(t);window.close();}" +
-          "else el.textContent=n;},1000);" +
-          "<\/script></body>");
+          "covering... back in 3s</body>");
         pop.document.close();
-        pop.focus();
-      } catch (e) {}
-      // Fallback only: opener timers may be throttled while covered
-      setTimeout(() => { try { if (!pop.closed) pop.close(); } catch (e) {} window.focus(); }, 4000);
+      } catch (e) { /* file:// may block write; closing below still works */ }
+      try { pop.focus(); } catch (e) {}
+      console.log("cover: hidden =", document.hidden);
+      // Hidden-tab timers are clamped to 1s, so 3000 still fires at ~3s
+      setTimeout(() => {
+        try { if (!pop.closed) pop.close(); } catch (e) {}
+        window.focus();
+        console.log("cover done: hidden =", document.hidden);
+      }, 3000);
     });
 
     const ytErrorBox = document.getElementById("yt-error-box");
