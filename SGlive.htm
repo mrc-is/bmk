@@ -350,13 +350,17 @@
     // otherwise window.open returns null and nothing happens.
     let lastCoverAt = 0;
     function coverBriefly() {
+      // Only cover when this tab is visible AND focused. If user is on
+      // another tab/window, this tab is already hidden (ads deferred),
+      // so opening a cover tab would only steal their focus.
+      if (document.hidden || !document.hasFocus()) return;
       if (Date.now() - lastCoverAt < 20000) return; // cooldown, avoid loop
       lastCoverAt = Date.now();
       const pop = window.open("about:blank", "_blank");
       if (!pop) return; // auto-open blocked: allow popups for this page
       try {
         pop.document.write(
-          "<title>RemovingAds 1s</title>" +
+          "<title>Removing Ads(1s)</title>" +
           "<body style='margin:0;background:#090d16;color:#94a3b8;" +
           "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
           "</body>");
