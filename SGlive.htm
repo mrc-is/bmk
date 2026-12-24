@@ -345,27 +345,22 @@
       weatherCard.style.display = "";
       btnShowCard.style.display = "none";
     });
-    // Cover briefly: open a new TAB (not popup window) so this tab really
-    // becomes document.hidden=true, wait 3s, close it, focus returns here.
-    // A popup window often does not fully cover, so hidden stayed false.
-    document.getElementById("btn-cover").addEventListener("click", () => {
+    // Cover briefly + visible diagnostics on the button itself
+    document.getElementById("btn-cover").addEventListener("click", (ev) => {
+      const btn = ev.currentTarget;
+      btn.textContent = "clicked";
       const pop = window.open("about:blank", "_blank");
-      if (!pop) { alert("Popup blocked - allow popups for this page"); return; }
+      if (!pop) { btn.textContent = "blocked!"; return; }
+      btn.textContent = "opened";
       try {
-        pop.document.write(
-          "<title>Cover 3s</title>" +
-          "<body style='margin:0;background:#090d16;color:#94a3b8;" +
-          "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
-          "covering... back in 3s</body>");
+        pop.document.write("<title>Cover 3s</title><body style='margin:0;background:#090d16;color:#94a3b8;font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>covering... back in 3s</body>");
         pop.document.close();
-      } catch (e) { /* file:// may block write; closing below still works */ }
+      } catch (e) { btn.textContent = "write err"; }
       try { pop.focus(); } catch (e) {}
-      console.log("cover: hidden =", document.hidden);
-      // Hidden-tab timers are clamped to 1s, so 3000 still fires at ~3s
       setTimeout(() => {
         try { if (!pop.closed) pop.close(); } catch (e) {}
         window.focus();
-        console.log("cover done: hidden =", document.hidden);
+        btn.textContent = "\u{1FAE3} 3s";
       }, 3000);
     });
 
