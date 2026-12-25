@@ -350,12 +350,11 @@
     // otherwise window.open returns null and nothing happens.
     let lastCoverAt = 0, lastCoveredAdId = "";
     function coverBriefly(adId = null) {
-      // Only cover when this tab is visible AND focused. If user is on
-      // another tab/window, this tab is already hidden (ads deferred),
-      // so opening a cover tab would only steal their focus.
-      if (document.hidden || !document.hasFocus()) return;
-      if (Date.now() - lastCoverAt < 20000) return; // cooldown, avoid loop
-      lastCoverAt = Date.now();
+      // Only document.hidden, NOT hasFocus() (that blocked covering).
+      if (document.hidden) return;
+      if (adId) { if (adId === lastCoveredAdId) return; } // once per ad, bypass cooldown
+      else if (Date.now() - lastCoverAt < 20000) return;
+      lastCoverAt = Date.now(); if (adId) lastCoveredAdId = adId;
       const pop = window.open("about:blank", "_blank");
       if (!pop) return; // auto-open blocked: allow popups for this page
       try {
@@ -1103,6 +1102,7 @@
 
         currentYtGroup = targetGroup;
         YT_STREAMS = YT_GROUPS[currentYtGroup];
+        currentYtIndex = 0; lastCoveredAdId = "";
 
         const sel = document.getElementById("yt-group-select");
         if (sel) sel.value = currentYtGroup;
@@ -1260,6 +1260,7 @@
         currentYtGroup = sel.value;
         ensureGroupConfig(currentYtGroup);
         YT_STREAMS = YT_GROUPS[currentYtGroup];
+        currentYtIndex = 0; lastCoveredAdId = "";
         updateStreamClock();
         consecutiveStreamErrors = 0;
         const idx = await checkAllStreamsFast();
@@ -1303,6 +1304,7 @@
 
     function loadStreamAtIndex(idx) {
       if (ytFailed || ytBlocked || bgMode !== "youtube" || !YT_STREAMS.length) return;
+      coverBriefly("load-" + Date.now()); // cover transition; ad cover bypasses cooldown
       // No cover here: it fires before the ad loads and its 20s cooldown
       // then blocks the real ad cover. Ad detection covers instead.
       currentYtIndex = ((idx % YT_STREAMS.length) + YT_STREAMS.length) % YT_STREAMS.length;
