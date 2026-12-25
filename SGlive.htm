@@ -983,11 +983,64 @@
     // =========================================================
     // YouTube Live Background + Fast Parallel Check + 15m Recovery
     // =========================================================
+    const DNK = [
+      { id: "F0GOOP82094", label: "-Northern Denmark" },
+    ];
+    const GER = [
+      { id: "3bc9QzqjCF8", label: "-Germany" },
+    ];
+    const SWE = [
+      { id: "YlMYlOjhF9U", label: "-Sweden" },
+    ];
+    const CAL = [
+      { id: "EO_1LWqsCNE", label: "-Venice V Hotel" },
+      { id: "0IgjqQzibqE", label: "-Venice Beach" },
+      { id: "98jOtUeM3m8", label: "-North Boardwalk" },
+      { id: "3aRsjJylNM8", label: "-SkidRow" },
+      { id: "YHWJd_DNgKY", label: "-LA1" },
+      { id: "5OQkDgsIhHk", label: "-Downtown,LA2" },
+      { id: "edz0ux7JClE", label: "-San Diego" },
+    ];
+    const NYC = [
+      { id: "VGnFLdQW39A", label: "-Times Square1" },
+      { id: "ZxCeWQ3Lcig", label: "-Times Square2" },
+      { id: "JkkMj6V2IJg", label: "-Bryant Park" },
+    ];
+    const NZL = [
+      { id: "J4oNJrCzyzU", label: "New Zealand" },
+    ];
+    const CAR = [
+      { id: "cb0m4e0cNEo", label: "Caribbean Mix" },
+      { id: "xKkoZISunrU", label: "Curaçao" },
+    ];
+    const NOR = [
+      { id: "xYqhMHETOgI", label: "Norway" },
+    ];
+    const MSY = [
+      { id: "xqdukYhcGEU", label: "New Orleans" },
+    ];
+    const FIN = [
+      { id: "Ss4UMyrvNYM", label: "-Finland" },
+    ];
+    const DUB = [
+      { id: "3nyPER2kzqk", label: "-Dublin,IRL" },
+    ];
+    const NEV = [
+      { id: "gDcfh-Wm0xE", label: "-Vegas,Nevada" },
+    ];
     const FLA = [
       { id: "bM0GplM_vPY", label: "-Fort Lauderdale" },
+      { id: "vvdy20Ho7ac", label: "-Key West" },
+      { id: "cmkAbDUEoyA", label: "-Hollywood Beach" },
     ];
     const THA = [
       { id: "Fw9hgttWzIg", label: "-Koh Samui" },
+    ];
+    const BRA = [
+      { id: "-Xtz0Jo5Ln8", label: "-Brazil" },
+    ];
+    const SPA = [
+      { id: "kUfuwa8mDrA", label: "-Spain" },
     ];
     const SG = [
       { id: "rHhRwv--W5Y", label: "-ᵂᵉᵃᵗʰᵉʳSG" },
@@ -1020,7 +1073,26 @@
       { group: "THA", minLat: 5.5,  maxLat: 20.6, minLon: 97.3,  maxLon: 105.8 },
       { group: "FLA", minLat: 24.4, maxLat: 31.1, minLon: -87.7, maxLon: -79.9 }
     ];
-    const GROUP_TZ = { SG: "Asia/Singapore", KOR: "Asia/Seoul", THA: "Asia/Bangkok", FLA: "America/New_York" };
+    const GROUP_TZ = {
+      DNK: "Europe/Copenhagen",
+      GER: "Europe/Berlin",
+      SWE: "Europe/Stockholm",
+      CAL: "America/Los_Angeles",
+      NYC: "America/New_York",
+      NZL: "Pacific/Auckland",
+      CAR: "America/Curacao",
+      NOR: "Europe/Oslo",
+      MSY: "America/Chicago",
+      FIN: "Europe/Helsinki",
+      DUB: "Europe/Dublin",
+      NEV: "America/Los_Angeles",
+      FLA: "America/New_York",
+      THA: "Asia/Bangkok",
+      BRA: "America/Sao_Paulo",
+      SPA: "Europe/Madrid",
+      SG: "Asia/Singapore",
+      KOR: "Asia/Seoul"
+    };
     const GROUP_COUNTRY = { SG: "SG", KOR: "KR", THA: "TH", FLA: "US" };
     const holidayCache = {}, holidayPending = new Set();
     async function ensureHolidays(group) {
