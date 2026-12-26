@@ -611,8 +611,14 @@
       hideYtErrorBox();
 
       if ("geolocation" in navigator) {
+        let gpsSettled = false;
+        const gpsWatchdog = setTimeout(() => {
+          if (!gpsSettled) { gpsSettled = true; fetchIpFallback(); }
+        }, 9000);
         navigator.geolocation.getCurrentPosition(
           (pos) => {
+            if (gpsSettled) return;
+            gpsSettled = true; clearTimeout(gpsWatchdog);
             if (pos.coords.accuracy <= 1000) {
               applyLocation(pos.coords.latitude, pos.coords.longitude, "Precise GPS", false);
             } else {
@@ -620,6 +626,8 @@
             }
           },
           (err) => {
+            if (gpsSettled) return;
+            gpsSettled = true; clearTimeout(gpsWatchdog);
             console.log("GPS failed:", err && err.code, err && err.message, "secureContext:", window.isSecureContext, "url:", location.href);
             fetchIpFallback();
           },
@@ -1023,7 +1031,7 @@
     const SWE = [
       { id: "YlMYlOjhF9U", label: "-Sweden" },
     ];
-    const SWE = [
+    const SUI = [
       { id: "enYFXf8u7Lc", label: "-Swiss Alps" },
     ];
     const CAL = [
@@ -1122,6 +1130,7 @@
       { group: "DNK", minLat: 54.5, maxLat: 57.8, minLon: 8.0,  maxLon: 15.2 },
       { group: "NEV", minLat: 35.0, maxLat: 42.0, minLon: -120.0, maxLon: -114.0 },
       { group: "CAL", minLat: 32.5, maxLat: 42.0, minLon: -124.4, maxLon: -114.1 },
+      { group: "SUI", minLat: 45.8, maxLat: 47.8, minLon: 5.9, maxLon: 10.5 },
       { group: "SPA", minLat: 35.9, maxLat: 43.8, minLon: -9.3, maxLon: 3.4 },
       { group: "GER", minLat: 47.2, maxLat: 55.1, minLon: 5.8,  maxLon: 15.1 },
       { group: "FIN", minLat: 59.7, maxLat: 70.1, minLon: 19.4, maxLon: 31.6 },
@@ -1144,6 +1153,7 @@
       DNK: "Europe/Copenhagen",
       GER: "Europe/Berlin",
       SWE: "Europe/Stockholm",
+      SUI: "Europe/Zurich",
       CAL: "America/Los_Angeles",
       NYC: "America/New_York",
       NZL: "Pacific/Auckland",
@@ -1706,14 +1716,14 @@
     });
 
     document.addEventListener("DOMContentLoaded", async () => {
-      validateAllYtGroups();
-      startSkipRefreshWatcher();
-      initParticles();
+      try { applyLocation(currentLat, currentLon, "Default Location", true); } catch (e) { console.warn(e); }
+      try { requestPreciseGps(); } catch (e) { console.warn(e); }
+      try { validateAllYtGroups(); } catch (e) { console.warn(e); }
+      try { startSkipRefreshWatcher(); } catch (e) { console.warn(e); }
+      try { initParticles(); } catch (e) { console.warn(e); }
       requestAnimationFrame(renderFrame);
-      applyLocation(currentLat, currentLon, "Default Location", true);
-      requestPreciseGps();
-      resizeYouTube();
-      startRecoveryLoop();
+      try { resizeYouTube(); } catch (e) { console.warn(e); }
+      try { startRecoveryLoop(); } catch (e) { console.warn(e); }
 
       const firstWorkingIdx = await checkAllStreamsFast();
       if (firstWorkingIdx === -1) {
