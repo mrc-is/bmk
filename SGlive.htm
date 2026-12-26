@@ -985,14 +985,46 @@
     // If you add id, pls adjust GROUP_TZ
     // If you add const, pls adjust GROUP_BOUNDS
     // =========================================================
+
+    const ISS = [
+      { id: "tj4knR4r1UU", label: "-Earth,ISS" },
+    ];
+    const ARC = [
+      { id: "r-IWc8jwsmw", label: "-Arctic,North Pole" },
+    ];
+    const JPN = [
+      { id: "jL6x2Bfqdak", label: "-Japan" },
+    ];
+    const COL = [
+      { id: "V9Vy0pEMeGk", label: "-Pikes Peak,Aspen,Vail,Breckenridge" },
+    ];
+    const HOU = [
+      { id: "SDK_m1_BVJ4", label: "-Upper Kirby,TX" },
+    ];
+    const KEN = [
+      { id: "XsOU8JnEpNM", label: "-Kenya" },
+    ];
+    const ITA = [
+      { id: "a1mcaV3Sf9U", label: "-Venice" },
+      { id: "EGk3Mr0OshE", label: "-Mount Etna,Catania, Italy" },
+    ];
+    const USA = [
+      { id: "pisk_b_LjBU", label: "-USA Mix" },
+    ];
     const DNK = [
       { id: "F0GOOP82094", label: "-Northern Denmark" },
     ];
     const GER = [
       { id: "3bc9QzqjCF8", label: "-Germany" },
     ];
+    const ISR = [
+      { id: "q1NR5q9tZd0", label: "-Iran, Israel, Haifa, Qom, Tehran, Eilat, Shazand, Tel Aviv, Ashdod, Ashkelon, Beer Sheba, Qatar, Doha, Tehran, Isfahan, Qom" },
+    ];
     const SWE = [
       { id: "YlMYlOjhF9U", label: "-Sweden" },
+    ];
+    const SWE = [
+      { id: "enYFXf8u7Lc", label: "-Swiss Alps" },
     ];
     const CAL = [
       { id: "EO_1LWqsCNE", label: "-Venice V Hotel" },
@@ -1009,17 +1041,18 @@
       { id: "JkkMj6V2IJg", label: "-Bryant Park" },
     ];
     const NZL = [
-      { id: "J4oNJrCzyzU", label: "New Zealand" },
+      { id: "J4oNJrCzyzU", label: "-New Zealand" },
     ];
     const CAR = [
-      { id: "cb0m4e0cNEo", label: "Caribbean Mix" },
-      { id: "xKkoZISunrU", label: "Curaçao" },
+      { id: "cb0m4e0cNEo", label: "-Caribbean Mix" },
+      { id: "xKkoZISunrU", label: "-Curaçao" },
+      { id: "ac0v_QwqYfw", label: "-Montego Bay" },
     ];
     const NOR = [
-      { id: "xYqhMHETOgI", label: "Norway" },
+      { id: "xYqhMHETOgI", label: "-Norway" },
     ];
     const MSY = [
-      { id: "xqdukYhcGEU", label: "New Orleans" },
+      { id: "xqdukYhcGEU", label: "-New Orleans" },
     ];
     const FIN = [
       { id: "Ss4UMyrvNYM", label: "-Finland" },
@@ -1037,12 +1070,16 @@
     ];
     const THA = [
       { id: "Fw9hgttWzIg", label: "-Koh Samui" },
+      { id: "FyFAqPHBKiQ", label: "-Bophut,Koh Samui2" },
     ];
     const BRA = [
       { id: "-Xtz0Jo5Ln8", label: "-Brazil" },
     ];
     const SPA = [
       { id: "kUfuwa8mDrA", label: "-Spain" },
+    ];
+    const CAN = [
+      { id: "_0wPODlF9wU", label: "-Alberta, Canada" },
     ];
     const SG = [
       { id: "rHhRwv--W5Y", label: "-ᵂᵉᵃᵗʰᵉʳSG" },
@@ -1056,7 +1093,11 @@
       { id: "kJItg6lV6v8", label: "-WLD2" }
     ];
     const KOR = [
-      { id: "yl11N0NuHVQ", label: "-Korea" },
+      { id: "yl11N0NuHVQ", label: "-Korea Mix" },
+      { id: "vk5BHoDxXf0", label: "-Seoul Mix" },
+      { id: "OCfFNf1oUFo", label: "-Jamsil Bridge,Seoul" },
+      { id: "C3hW1VrwmNc", label: "-Seoul Station Plaza,Seoul" },
+      { id: "IcTMxC_k57A", label: "-Gyeongbokgung,Seoul" },
     ];
     const YT_GROUPS = (() => {
       const groups = {};
@@ -1087,7 +1128,17 @@
       { group: "SWE", minLat: 55.3, maxLat: 69.1, minLon: 10.9, maxLon: 24.2 },
       { group: "NOR", minLat: 57.9, maxLat: 71.2, minLon: 4.5,  maxLon: 31.2 },
       { group: "BRA", minLat: -33.8, maxLat: 5.3, minLon: -74.0, maxLon: -34.8 },
-      { group: "NZL", minLat: -47.3, maxLat: -34.0, minLon: 166.0, maxLon: 178.6 }
+      { group: "NZL", minLat: -47.3, maxLat: -34.0, minLon: 166.0, maxLon: 178.6 },
+      { group: "JPN", minLat: 30.0, maxLat: 45.6, minLon: 129.0, maxLon: 146.0 },
+      { group: "HOU", minLat: 29.5, maxLat: 30.2, minLon: -95.8, maxLon: -95.0 },
+      { group: "COL", minLat: 36.9, maxLat: 41.1, minLon: -109.1, maxLon: -102.0 },
+      { group: "KEN", minLat: -5.1, maxLat: 5.1, minLon: 33.9, maxLon: 42.0 },
+      { group: "ITA", minLat: 35.4, maxLat: 47.1, minLon: 6.6, maxLon: 18.6 },
+      { group: "ISR", minLat: 29.4, maxLat: 33.4, minLon: 34.2, maxLon: 35.9 },
+      { group: "CAN", minLat: 49.0, maxLat: 60.0, minLon: -120.0, maxLon: -110.0 },
+      { group: "ARC", minLat: 89.0, maxLat: 90.0, minLon: -180.0, maxLon: 180.0 },
+      { group: "ISS", minLat: 91.0, maxLat: 90.0, minLon: 181.0, maxLon: 180.0 },
+      { group: "USA", minLat: 91.0, maxLat: 90.0, minLon: 181.0, maxLon: 180.0 }
     ];
     const GROUP_TZ = {
       DNK: "Europe/Copenhagen",
@@ -1107,7 +1158,17 @@
       BRA: "America/Sao_Paulo",
       SPA: "Europe/Madrid",
       SG: "Asia/Singapore",
-      KOR: "Asia/Seoul"
+      KOR: "Asia/Seoul",
+      ISS: "UTC",
+      ARC: "UTC",
+      JPN: "Asia/Tokyo",
+      COL: "America/Denver",
+      HOU: "America/Chicago",
+      KEN: "Africa/Nairobi",
+      ITA: "Europe/Rome",
+      USA: "America/New_York",
+      ISR: "Asia/Jerusalem",
+      CAN: "America/Edmonton"
     };
     const GROUP_COUNTRY = { SG: "SG", KOR: "KR", THA: "TH", FLA: "US" };
     const holidayCache = {}, holidayPending = new Set();
