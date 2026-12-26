@@ -1,0 +1,739 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timer</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: #eaf0fd;
+      color: #202124;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px 24px;
+      user-select: none;
+      transition: background-color 0.3s ease;
+    }
+
+    body.finished {
+      animation: pulseBg 0.9s infinite alternate;
+    }
+
+    @keyframes pulseBg {
+      0% { background-color: #eaf0fd; }
+      100% { background-color: #fad2cf; }
+    }
+
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      width: 100%;
+    }
+
+    .mode-tabs {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tab-btn {
+      background-color: transparent;
+      color: #041e49;
+      border: none;
+      font-weight: 500;
+      font-size: 0.95rem;
+      padding: 8px 18px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: background-color 0.2s, color 0.2s;
+    }
+
+    .tab-btn:hover {
+      background-color: rgba(11, 87, 208, 0.08);
+    }
+
+    .tab-btn.active {
+      background-color: #a8c7fa;
+      color: #041e49;
+    }
+
+    .tab-btn svg {
+      color: #0b57d0;
+    }
+
+    .tab-btn .check-icon {
+      display: none;
+      color: #041e49;
+    }
+
+    .tab-btn.active .check-icon {
+      display: inline-block;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .icon-btn {
+      background: transparent;
+      border: none;
+      color: #0b57d0;
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 0.2s;
+    }
+
+    .icon-btn:hover {
+      background-color: rgba(11, 87, 208, 0.08);
+    }
+
+    .timer-wrapper {
+      position: relative;
+      width: min(320px, 72vw);
+      height: min(320px, 72vw);
+      margin: auto;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg.progress-ring {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      transform: rotate(-90deg);
+    }
+
+    .ring-track {
+      fill: none;
+      stroke: #c4d7f9;
+      stroke-width: 6;
+    }
+
+    .ring-progress {
+      fill: none;
+      stroke: #0b57d0;
+      stroke-width: 6;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.2s linear;
+    }
+
+    body.finished .ring-progress {
+      stroke: #d93025;
+    }
+
+    .center-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      z-index: 1;
+      cursor: pointer;
+      padding: 12px;
+      border-radius: 16px;
+      transition: background-color 0.2s;
+    }
+
+    .center-content:hover {
+      background-color: rgba(11, 87, 208, 0.05);
+    }
+
+    .time-text {
+      font-size: clamp(2.8rem, 9vw, 4.2rem);
+      font-weight: 400;
+      color: #202124;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+    }
+
+    .target-label {
+      font-size: 0.9rem;
+      color: #5f6368;
+      margin-top: 6px;
+      font-weight: 500;
+    }
+
+    .bottom-controls {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+    }
+
+    .control-btn {
+      background-color: #d3e3fd;
+      border: none;
+      border-radius: 999px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      color: #041e49;
+      transition: background-color 0.2s, transform 0.1s;
+    }
+
+    .control-btn:hover {
+      background-color: #c2d7fa;
+    }
+
+    .control-btn:active {
+      transform: scale(0.99);
+    }
+
+    .popup-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(32, 33, 36, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      backdrop-filter: blur(2px);
+    }
+
+    .popup-overlay.show {
+      display: flex;
+    }
+
+    .popup-card {
+      background: #ffffff;
+      padding: 28px 36px;
+      border-radius: 24px;
+      text-align: center;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+      max-width: 360px;
+      width: 90%;
+      animation: popIn 0.25s ease-out;
+    }
+
+    @keyframes popIn {
+      from { transform: scale(0.9); opacity: 0; }
+      to { transform: scale(1); opacity: 1; }
+    }
+
+    .popup-title {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #d93025;
+      margin-bottom: 8px;
+    }
+
+    .edit-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      color: #202124;
+      margin-bottom: 12px;
+    }
+
+    .popup-sub {
+      font-size: 0.95rem;
+      color: #5f6368;
+      margin-bottom: 20px;
+    }
+
+    .edit-input {
+      width: 100%;
+      padding: 12px 16px;
+      font-size: 1.1rem;
+      border: 2px solid #c4d7f9;
+      border-radius: 12px;
+      margin-bottom: 18px;
+      outline: none;
+      text-align: center;
+      color: #202124;
+    }
+
+    .edit-input:focus {
+      border-color: #0b57d0;
+    }
+
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .popup-btn {
+      background-color: #0b57d0;
+      color: #ffffff;
+      border: none;
+      padding: 10px 26px;
+      border-radius: 999px;
+      font-size: 1rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .popup-btn:hover {
+      background-color: #0842a0;
+    }
+
+    .popup-btn.secondary {
+      background-color: #e8f0fe;
+      color: #0b57d0;
+    }
+
+    .popup-btn.secondary:hover {
+      background-color: #d2e3fc;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <div class="mode-tabs">
+      <button class="tab-btn active" id="timerTabBtn">
+        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="13" r="8"></circle>
+          <path d="M12 9v4l2 2"></path>
+          <path d="M9 2h6"></path>
+          <path d="M12 2v3"></path>
+        </svg>
+        <span>Timer</span>
+      </button>
+
+      <button class="tab-btn" id="alarmTabBtn">
+        <svg class="check-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="20 6 9 17 4 12"></polyline>
+        </svg>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3a9 9 0 1 1-7.8 4.5"></path>
+          <circle cx="5.2" cy="4.8" r="0.8" fill="currentColor" stroke="none"></circle>
+          <circle cx="8.2" cy="3.3" r="0.8" fill="currentColor" stroke="none"></circle>
+          <polyline points="12 7 12 12 15 14"></polyline>
+        </svg>
+        <span>Alarm</span>
+      </button>
+    </div>
+
+    <div class="top-actions">
+      <button class="icon-btn" id="soundBtn" title="Toggle Sound (Currently Muted)">
+        <svg id="muteIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <svg id="unmuteIcon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        </svg>
+      </button>
+
+      <button class="icon-btn" id="fullscreenBtn" title="Fullscreen">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div class="timer-wrapper">
+    <svg class="progress-ring" viewBox="0 0 300 300">
+      <circle class="ring-track" cx="150" cy="150" r="140"></circle>
+      <circle class="ring-progress" id="ringProgress" cx="150" cy="150" r="140"></circle>
+    </svg>
+    <div class="center-content" id="centerEditTrigger" title="Click to edit time">
+      <div class="time-text" id="timeText">0:00:00</div>
+      <div class="target-label" id="targetLabel" style="display:none;"></div>
+    </div>
+  </div>
+
+  <div class="bottom-controls">
+    <button class="control-btn" id="toggleBtn" aria-label="Pause or Resume">
+      <svg id="pauseIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
+        <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+        <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+      </svg>
+      <svg id="playIcon" width="22" height="22" viewBox="0 0 24 24" fill="currentColor" style="display:none;">
+        <polygon points="6 4 20 12 6 20 6 4"></polygon>
+      </svg>
+    </button>
+
+    <button class="control-btn" id="resetBtn" aria-label="Reset">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+        <path d="M3 3v5h5"></path>
+      </svg>
+    </button>
+  </div>
+
+  <div class="popup-overlay" id="popupOverlay">
+    <div class="popup-card">
+      <div class="popup-title" id="popupTitle">Time's Up!</div>
+      <div class="popup-sub" id="popupSub">Your timer has finished.</div>
+      <button class="popup-btn" id="dismissBtn">OK</button>
+    </div>
+  </div>
+
+  <div class="popup-overlay" id="editOverlay">
+    <div class="popup-card">
+      <div class="edit-title" id="editModalTitle">Set Timer</div>
+      <input type="text" class="edit-input" id="editInput" placeholder="e.g. 25m or 1.30pm" />
+      <div class="modal-actions">
+        <button class="popup-btn secondary" id="cancelEditBtn">Cancel</button>
+        <button class="popup-btn" id="saveEditBtn">Start</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function parseQuery(query, forcedMode = null) {
+      if (!query) return { mode: forcedMode || "timer", seconds: 0, label: "" };
+      const text = query.trim().toLowerCase();
+
+      const alarmMatch = text.match(/^(?:alarm\s*(?:at|for)?\s*)?(\d{1,2})(?:[:.](\d{2}))?(?:[:.](\d{2}))?\s*(am|pm)?$/);
+      const hasClockSeparator = text.includes(":") || text.includes(".") || /\b(am|pm)\b/.test(text) || /\d+(am|pm)\b/.test(text) || text.startsWith("alarm");
+
+      if ((forcedMode === "alarm" || hasClockSeparator) && alarmMatch) {
+        let hours = parseInt(alarmMatch[1], 10);
+        const minutes = alarmMatch[2] ? parseInt(alarmMatch[2], 10) : 0;
+        const seconds = alarmMatch[3] ? parseInt(alarmMatch[3], 10) : 0;
+        const period = alarmMatch[4];
+
+        if (period === "pm" && hours < 12) hours += 12;
+        if (period === "am" && hours === 12) hours = 0;
+
+        if (hours >= 0 && hours <= 23 && minutes >= 0 && minutes <= 59 && seconds >= 0 && seconds <= 59) {
+          const now = new Date();
+          const target = new Date(now);
+          target.setHours(hours, minutes, seconds, 0);
+
+          if (target <= now) {
+            target.setDate(target.getDate() + 1);
+          }
+
+          const diffSeconds = Math.round((target - now) / 1000);
+          const formattedClock = target.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+          return { mode: "alarm", seconds: diffSeconds, label: formattedClock };
+        }
+      }
+
+      let totalSeconds = 0;
+      const h = text.match(/(\d+(?:\.\d+)?)\s*(?:h|hr|hrs|hour|hours)/);
+      const m = text.match(/(\d+(?:\.\d+)?)\s*(?:m|min|mins|minute|minutes)/);
+      const s = text.match(/(\d+(?:\.\d+)?)\s*(?:s|sec|secs|second|seconds)/);
+
+      if (h) totalSeconds += parseFloat(h[1]) * 3600;
+      if (m) totalSeconds += parseFloat(m[1]) * 60;
+      if (s) totalSeconds += parseFloat(s[1]);
+
+      if (!h && !m && !s) {
+        const num = parseFloat(text);
+        if (!isNaN(num)) {
+          if (forcedMode === "alarm" && num >= 0 && num <= 23) {
+            const now = new Date();
+            const target = new Date(now);
+            target.setHours(Math.floor(num), 0, 0, 0);
+            if (target <= now) target.setDate(target.getDate() + 1);
+            const diffSeconds = Math.round((target - now) / 1000);
+            const formattedClock = target.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            return { mode: "alarm", seconds: diffSeconds, label: formattedClock };
+          }
+          totalSeconds = num * 60;
+        }
+      }
+
+      return { mode: forcedMode || "timer", seconds: Math.round(totalSeconds), label: query };
+    }
+
+    function formatDisplay(sec) {
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) {
+        return `${h}:${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+      }
+      return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    let currentQuery = params.get("q") || "1 hour and 40 minutes";
+    let parsed = parseQuery(currentQuery);
+    let totalSeconds = parsed.seconds;
+
+    let remainingMs = totalSeconds * 1000;
+    let endTime = Date.now() + remainingMs;
+    let isRunning = true;
+    let isMuted = true;
+    let intervalId = null;
+    let tabFlashId = null;
+    let audioIntervalId = null;
+    let audioCtx = null;
+
+    const timerTabBtn = document.getElementById("timerTabBtn");
+    const alarmTabBtn = document.getElementById("alarmTabBtn");
+    const timeText = document.getElementById("timeText");
+    const targetLabel = document.getElementById("targetLabel");
+    const ringProgress = document.getElementById("ringProgress");
+    const toggleBtn = document.getElementById("toggleBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const pauseIcon = document.getElementById("pauseIcon");
+    const playIcon = document.getElementById("playIcon");
+    const soundBtn = document.getElementById("soundBtn");
+    const muteIcon = document.getElementById("muteIcon");
+    const unmuteIcon = document.getElementById("unmuteIcon");
+    const popupOverlay = document.getElementById("popupOverlay");
+    const dismissBtn = document.getElementById("dismissBtn");
+    const popupTitle = document.getElementById("popupTitle");
+    const popupSub = document.getElementById("popupSub");
+    const fullscreenBtn = document.getElementById("fullscreenBtn");
+
+    const centerEditTrigger = document.getElementById("centerEditTrigger");
+    const editOverlay = document.getElementById("editOverlay");
+    const editModalTitle = document.getElementById("editModalTitle");
+    const editInput = document.getElementById("editInput");
+    const cancelEditBtn = document.getElementById("cancelEditBtn");
+    const saveEditBtn = document.getElementById("saveEditBtn");
+
+    const radius = 140;
+    const circumference = 2 * Math.PI * radius;
+    ringProgress.style.strokeDasharray = `${circumference}`;
+
+    function applyModeUI() {
+      if (parsed.mode === "alarm") {
+        alarmTabBtn.classList.add("active");
+        timerTabBtn.classList.remove("active");
+        targetLabel.style.display = "block";
+        targetLabel.textContent = `Alarm set for ${parsed.label}`;
+        popupTitle.textContent = "Alarm!";
+        popupSub.textContent = `It is ${parsed.label}.`;
+      } else {
+        timerTabBtn.classList.add("active");
+        alarmTabBtn.classList.remove("active");
+        targetLabel.style.display = "none";
+        popupTitle.textContent = "Time's Up!";
+        popupSub.textContent = `${currentQuery} completed.`;
+      }
+    }
+
+    function openEditModal(targetMode) {
+      editModalTitle.textContent = targetMode === "alarm" ? "Set Alarm Time" : "Set Timer Duration";
+      editInput.placeholder = targetMode === "alarm" ? "e.g. 1.30pm or 07:30" : "e.g. 1 hour 40 minutes or 25m";
+      editInput.value = parsed.mode === targetMode ? currentQuery : "";
+      editOverlay.dataset.targetMode = targetMode;
+      editOverlay.classList.add("show");
+      setTimeout(() => editInput.focus(), 50);
+    }
+
+    timerTabBtn.addEventListener("click", () => {
+      if (parsed.mode !== "timer") {
+        openEditModal("timer");
+      }
+    });
+
+    alarmTabBtn.addEventListener("click", () => {
+      if (parsed.mode !== "alarm") {
+        openEditModal("alarm");
+      }
+    });
+
+    centerEditTrigger.addEventListener("click", () => {
+      openEditModal(parsed.mode);
+    });
+
+    cancelEditBtn.addEventListener("click", () => {
+      editOverlay.classList.remove("show");
+    });
+
+    function commitNewTime() {
+      const val = editInput.value.trim();
+      if (!val) return;
+      const targetMode = editOverlay.dataset.targetMode || parsed.mode;
+      currentQuery = val;
+      parsed = parseQuery(currentQuery, targetMode);
+      totalSeconds = parsed.seconds;
+      editOverlay.classList.remove("show");
+
+      clearInterval(intervalId);
+      stopAlerts();
+      applyModeUI();
+      remainingMs = totalSeconds * 1000;
+      render();
+      if (totalSeconds > 0) start();
+    }
+
+    saveEditBtn.addEventListener("click", commitNewTime);
+    editInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") commitNewTime();
+      if (e.key === "Escape") editOverlay.classList.remove("show");
+    });
+
+    function playBeep() {
+      if (isMuted) return;
+      try {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (audioCtx.state === "suspended") {
+          audioCtx.resume();
+        }
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.4);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + 0.4);
+      } catch (e) {}
+    }
+
+    soundBtn.addEventListener("click", () => {
+      isMuted = !isMuted;
+      muteIcon.style.display = isMuted ? "block" : "none";
+      unmuteIcon.style.display = isMuted ? "none" : "block";
+      soundBtn.title = isMuted ? "Toggle Sound (Currently Muted)" : "Toggle Sound (Sound On)";
+      if (!isMuted) {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === "suspended") audioCtx.resume();
+      }
+    });
+
+    function setPlayState(running) {
+      isRunning = running;
+      pauseIcon.style.display = running ? "block" : "none";
+      playIcon.style.display = running ? "none" : "block";
+    }
+
+    function render() {
+      const secLeft = Math.max(0, Math.ceil(remainingMs / 1000));
+      const formatted = formatDisplay(secLeft);
+      timeText.textContent = formatted;
+      const modeName = parsed.mode === "alarm" ? `Alarm (${parsed.label})` : "Timer";
+      document.title = secLeft > 0 ? `${formatted} - ${modeName}` : "Time's up!";
+
+      const fraction = totalSeconds > 0 ? Math.max(0, remainingMs / (totalSeconds * 1000)) : 0;
+      const offset = circumference * (1 - fraction);
+      ringProgress.style.strokeDashoffset = offset;
+    }
+
+    function stopAlerts() {
+      clearInterval(tabFlashId);
+      clearInterval(audioIntervalId);
+      document.body.classList.remove("finished");
+      popupOverlay.classList.remove("show");
+    }
+
+    function finishTimer() {
+      clearInterval(intervalId);
+      setPlayState(false);
+      document.body.classList.add("finished");
+      popupOverlay.classList.add("show");
+
+      playBeep();
+      audioIntervalId = setInterval(playBeep, 1000);
+
+      let flip = false;
+      tabFlashId = setInterval(() => {
+        document.title = flip ? (parsed.mode === "alarm" ? "🔴 ALARM!" : "🔴 TIME'S UP!") : "0:00";
+        flip = !flip;
+      }, 600);
+
+      if ("Notification" in window && Notification.permission === "granted") {
+        new Notification(parsed.mode === "alarm" ? "Alarm!" : "Time's Up!", {
+          body: parsed.mode === "alarm" ? `It is ${parsed.label}.` : `${currentQuery} timer finished.`
+        });
+      }
+    }
+
+    function start() {
+      if (remainingMs <= 0) return;
+      setPlayState(true);
+      endTime = Date.now() + remainingMs;
+
+      intervalId = setInterval(() => {
+        remainingMs = endTime - Date.now();
+        if (remainingMs <= 0) {
+          remainingMs = 0;
+          render();
+          finishTimer();
+        } else {
+          render();
+        }
+      }, 50);
+    }
+
+    function pause() {
+      setPlayState(false);
+      clearInterval(intervalId);
+    }
+
+    function reset() {
+      clearInterval(intervalId);
+      stopAlerts();
+      if (parsed.mode === "alarm") {
+        parsed = parseQuery(currentQuery, "alarm");
+        totalSeconds = parsed.seconds;
+        applyModeUI();
+      }
+      remainingMs = totalSeconds * 1000;
+      render();
+      start();
+    }
+
+    toggleBtn.addEventListener("click", () => {
+      if (remainingMs <= 0) return;
+      isRunning ? pause() : start();
+    });
+
+    resetBtn.addEventListener("click", reset);
+
+    dismissBtn.addEventListener("click", () => {
+      stopAlerts();
+      document.title = parsed.mode === "alarm" ? "Alarm" : "Timer";
+    });
+
+    fullscreenBtn.addEventListener("click", () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
+    document.body.addEventListener("click", () => {
+      if ("Notification" in window && Notification.permission === "default") {
+        Notification.requestPermission();
+      }
+    }, { once: true });
+
+    applyModeUI();
+    render();
+    if (totalSeconds > 0) {
+      start();
+    } else {
+      timeText.textContent = "0:00";
+    }
+  </script>
+</body>
+</html>
