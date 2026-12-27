@@ -1204,6 +1204,19 @@
       SG: "SG",
       KOR: "KR"
     };
+    const GROUP_COORDS = { KOR:[37.5665,126.9780], SG:[1.3521,103.8198], THA:[9.5120,100.0136], FLA:[26.1224,-80.1373], NYC:[40.7580,-73.9855], MSY:[29.9511,-90.0715], CAR:[12.1696,-68.9900], DUB:[53.3498,-6.2603], DNK:[55.6761,12.5683], NEV:[36.1699,-115.1398], CAL:[34.0522,-118.2437], SUI:[46.8182,8.2275], SPA:[40.4168,-3.7038], GER:[52.5200,13.4050], FIN:[60.1699,24.9384], SWE:[59.3293,18.0686], NOR:[59.9139,10.7522], BRA:[-15.8267,-47.9218], NZL:[-41.2865,174.7762], JPN:[35.6762,139.6503], HOU:[29.7604,-95.3698], COL:[39.1911,-106.8175], KEN:[-1.2921,36.8219], ITA:[45.4408,12.3155], ISR:[32.0853,34.7818], CAN:[53.5461,-113.4938], USA:[39.8283,-98.5795], ARC:[90,0] };
+    const groupTempCache = {}, groupTempPending = new Set();
+    async function ensureGroupTemp(group) {
+      const c = GROUP_COORDS[group]; if (!c) return;
+      const hit = groupTempCache[group];
+      if ((hit && Date.now() - hit.at < 600000) || groupTempPending.has(group)) return;
+      groupTempPending.add(group);
+      try {
+        const res = await fetchWithTimeout(`https://api.open-meteo.com/v1/forecast?latitude=${c[0]}&longitude=${c[1]}&current=temperature_2m`, {}, 5000);
+        const data = await res.json();
+        if (Number.isFinite(data?.current?.temperature_2m)) { groupTempCache[group] = { temp: Math.round(data.current.temperature_2m), at: Date.now() }; updateStreamClock(); }
+      } catch (e) {} finally { groupTempPending.delete(group); }
+    }
     const holidayCache = {}, holidayPending = new Set();
     async function ensureHolidays(group) {
       const cc = GROUP_COUNTRY[group]; if (!cc || holidayCache[group] || holidayPending.has(group)) return;
@@ -1468,7 +1481,9 @@
       const date = now.toLocaleDateString("en-GB", { timeZone: tz, day: "2-digit", month: "short" });
       const time = now.toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
       const hol = todayHoliday(currentYtGroup, tz);
-      el.textContent = `${date} ${time} ${ytClockLabel}` + (hol ? ` (${hol.name || hol.localName})` : "");
+      ensureGroupTemp(currentYtGroup);
+      const gt = groupTempCache[currentYtGroup];
+      el.textContent = `${date} ${time} ${ytClockLabel}` + (hol ? ` (${hol.name || hol.localName})` : "") + (gt ? ` ${gt.temp}°C` : "");
       el.title = `${currentYtGroup} time (${tz})` + (hol ? ` - Public holiday: ${hol.localName || hol.name}` : "");
     }
     function updateStreamBox(videoId) {
