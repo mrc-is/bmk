@@ -1483,7 +1483,7 @@
       const hol = todayHoliday(currentYtGroup, tz);
       ensureGroupTemp(currentYtGroup);
       const gt = groupTempCache[currentYtGroup];
-      el.textContent = `${date} ${time} ${ytClockLabel}` + (hol ? ` (${hol.name || hol.localName})` : "") + (gt ? ` ᵀᵉᵐᵖᴺᵒʷ ${gt.temp}°C` : "");
+      el.textContent = `${date} ${time} ${ytClockLabel}` + (hol ? ` (${hol.name || hol.localName})` : "") + (gt ? ` 🌡️${gt.temp}°C` : "");
       el.title = `${currentYtGroup} time (${tz})` + (hol ? ` - Public holiday: ${hol.localName || hol.name}` : "");
     }
     function updateStreamBox(videoId) {
