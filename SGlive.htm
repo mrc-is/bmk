@@ -1260,9 +1260,9 @@
 
     let savedYtGroup = null;
     try { localStorage.removeItem("sgliveYtGroup"); savedYtGroup = sessionStorage.getItem("sgliveYtGroup"); } catch (e) {} // until tab/browser closed
-    let currentYtGroup = YT_GROUPS[savedYtGroup] ? savedYtGroup : (YT_GROUPS.SG ? "SG" : Object.keys(YT_GROUPS)[0]); // saved group, else default
+    let currentYtGroup = YT_GROUPS.SG ? "SG" : Object.keys(YT_GROUPS)[0]; // always SG first on every refresh
     let YT_STREAMS = YT_GROUPS[currentYtGroup];
-    let userPickedGroup = Boolean(YT_GROUPS[savedYtGroup]); // saved pick wins over GPS auto-detect on refresh
+    let userPickedGroup = false; // saved/GPS group applied after delay
     let autoGroupTimer = null;
 
     function detectGroupFromCoords(lat, lon) {
@@ -1279,7 +1279,9 @@
       if (autoGroupTimer) clearTimeout(autoGroupTimer);
       autoGroupTimer = setTimeout(async () => {
         if (userPickedGroup) return;
-        let targetGroup = detectGroupFromCoords(currentLat, currentLon);
+        // SG first, then sessionStorage pick if any, else GPS-detected group
+        let targetGroup = YT_GROUPS[savedYtGroup] ? savedYtGroup : detectGroupFromCoords(currentLat, currentLon);
+        if (YT_GROUPS[savedYtGroup]) userPickedGroup = true;
         if (!YT_GROUPS[targetGroup] || !ensureGroupConfig(targetGroup)) {
           targetGroup = YT_GROUPS.SG ? "SG" : currentYtGroup;
         }
@@ -1442,6 +1444,7 @@
           autoGroupTimer = null;
         }
         currentYtGroup = sel.value;
+        savedYtGroup = currentYtGroup;
         try { sessionStorage.setItem("sgliveYtGroup", currentYtGroup); } catch (e) {}
         ensureGroupConfig(currentYtGroup);
         YT_STREAMS = YT_GROUPS[currentYtGroup];
