@@ -370,7 +370,7 @@
         try { if (!pop.closed) pop.close(); } catch (e) {}
         // no window.focus(): closing cover tab returns to this tab by itself,
         // without yanking this window in front of whatever user switched to
-      }, 1500);
+      }, 1000);
     }
 
     const ytErrorBox = document.getElementById("yt-error-box");
@@ -1258,9 +1258,11 @@
       }
     }
 
-    let currentYtGroup = YT_GROUPS.SG ? "SG" : Object.keys(YT_GROUPS)[0]; // default group
+    let savedYtGroup = null;
+    try { localStorage.removeItem("sgliveYtGroup"); savedYtGroup = sessionStorage.getItem("sgliveYtGroup"); } catch (e) {} // until tab/browser closed
+    let currentYtGroup = YT_GROUPS[savedYtGroup] ? savedYtGroup : (YT_GROUPS.SG ? "SG" : Object.keys(YT_GROUPS)[0]); // saved group, else default
     let YT_STREAMS = YT_GROUPS[currentYtGroup];
-    let userPickedGroup = false;
+    let userPickedGroup = Boolean(YT_GROUPS[savedYtGroup]); // saved pick wins over GPS auto-detect on refresh
     let autoGroupTimer = null;
 
     function detectGroupFromCoords(lat, lon) {
@@ -1440,6 +1442,7 @@
           autoGroupTimer = null;
         }
         currentYtGroup = sel.value;
+        try { sessionStorage.setItem("sgliveYtGroup", currentYtGroup); } catch (e) {}
         ensureGroupConfig(currentYtGroup);
         YT_STREAMS = YT_GROUPS[currentYtGroup];
         currentYtIndex = 0; lastCoveredAdId = "";
