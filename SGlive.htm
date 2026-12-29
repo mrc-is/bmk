@@ -991,7 +991,7 @@
     // =========================================================
     // YouTube Live Background + Fast Parallel Check + 15m Recovery
     // If you add id, pls adjust GROUP_TZ
-    // If you add const, pls adjust GROUP_BOUNDS
+    // If you add stream CONST,adjust GROUP_TZ, GROUP_BOUNDS, GROUP_COUNTRY, and GROUP_COORDS
     // =========================================================
     const SAU = [
       { id: "IsJTAdC3-Jw", label: "-Makkah" },
@@ -1135,7 +1135,7 @@
     })();
 
     const GROUP_BOUNDS = [
-      { group: "KOR", minLat: 33.0, maxLat: 39.5, minLon: 124.0, maxLon: 132.0 },
+      { group: "KOR", minLat: 33.0, maxLat: 39.5, minLon: 124.0, maxLon: 129.6 },
       { group: "SG",  minLat: 1.1,  maxLat: 1.6,  minLon: 103.5, maxLon: 104.5 },
       { group: "THA", minLat: 5.5,  maxLat: 20.6, minLon: 97.3,  maxLon: 105.8 },
       { group: "FLA", minLat: 24.4, maxLat: 31.1, minLon: -87.7, maxLon: -79.9 },
@@ -1143,15 +1143,19 @@
       { group: "MSY", minLat: 29.8, maxLat: 30.3, minLon: -90.5, maxLon: -89.8 },
       { group: "CAR", minLat: 11.9, maxLat: 12.5, minLon: -69.2, maxLon: -68.6 },
       { group: "DUB", minLat: 51.4, maxLat: 55.4, minLon: -10.7, maxLon: -5.9 },
-      { group: "DNK", minLat: 54.5, maxLat: 57.8, minLon: 8.0,  maxLon: 15.2 },
+      { group: "DNK", minLat: 54.9, maxLat: 57.8, minLon: 8.0,  maxLon: 12.9 },
       { group: "NEV", minLat: 35.0, maxLat: 42.0, minLon: -120.0, maxLon: -114.0 },
       { group: "CAL", minLat: 32.5, maxLat: 42.0, minLon: -124.4, maxLon: -114.1 },
       { group: "SUI", minLat: 45.8, maxLat: 47.8, minLon: 5.9, maxLon: 10.5 },
-      { group: "SPA", minLat: 35.9, maxLat: 43.8, minLon: -9.3, maxLon: 3.4 },
+      { group: "SPA", minLat: 42.0, maxLat: 43.8, minLon: -9.3, maxLon: 3.4 },
+      { group: "SPA", minLat: 35.9, maxLat: 42.0, minLon: -7.5, maxLon: 3.4 },
       { group: "GER", minLat: 47.2, maxLat: 55.1, minLon: 5.8,  maxLon: 15.1 },
+      { group: "FIN", minLat: 68.8, maxLat: 69.5, minLon: 20.5, maxLon: 21.5 },
+      { group: "NOR", minLat: 57.9, maxLat: 63.0, minLon: 4.5,  maxLon: 12.5 },
+      { group: "NOR", minLat: 63.0, maxLat: 71.2, minLon: 11.0, maxLon: 20.0 },
+      { group: "SWE", minLat: 55.3, maxLat: 64.0, minLon: 10.9, maxLon: 19.0 },
+      { group: "SWE", minLat: 64.0, maxLat: 69.1, minLon: 14.0, maxLon: 24.2 },
       { group: "FIN", minLat: 59.7, maxLat: 70.1, minLon: 19.4, maxLon: 31.6 },
-      { group: "SWE", minLat: 55.3, maxLat: 69.1, minLon: 10.9, maxLon: 24.2 },
-      { group: "NOR", minLat: 57.9, maxLat: 71.2, minLon: 4.5,  maxLon: 31.2 },
       { group: "BRA", minLat: -33.8, maxLat: 5.3, minLon: -74.0, maxLon: -34.8 },
       { group: "NZL", minLat: -47.3, maxLat: -34.0, minLon: 166.0, maxLon: 178.6 },
       { group: "JPN", minLat: 30.0, maxLat: 45.6, minLon: 129.0, maxLon: 146.0 },
@@ -1162,6 +1166,8 @@
       { group: "ISR", minLat: 29.4, maxLat: 33.4, minLon: 34.2, maxLon: 35.9 },
       { group: "SAU", minLat: 16.0, maxLat: 32.2, minLon: 34.5, maxLon: 55.7 },
       { group: "CAN", minLat: 49.0, maxLat: 60.0, minLon: -120.0, maxLon: -110.0 },
+      { group: "CAN", minLat: 60.0, maxLat: 70.0, minLon: -141.0, maxLon: -123.0 },
+      { group: "CAN", minLat: 46.0, maxLat: 49.5, minLon: -89.0,  maxLon: -79.0 },
       { group: "ISL", minLat: 63.0, maxLat: 66.6, minLon: -25.0, maxLon: -11.0 },
       { group: "GRL", minLat: 59.0, maxLat: 84.0, minLon: -73.0, maxLon: -11.0 },
       { group: "HAW", minLat: 18.0, maxLat: 23.0, minLon: -162.0, maxLon: -154.0 },
