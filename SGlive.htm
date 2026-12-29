@@ -998,10 +998,11 @@
       { id: "N49rpEA5DiQ", label: "-Medina" },
     ];
     const ISS = [
+      { id: "I3sa2kiEpkA", label: "-Night Side,ISS" },
       { id: "tj4knR4r1UU", label: "-Earth,ISS" },
     ];
-    const ARC = [
-      { id: "r-IWc8jwsmw", label: "-Arctic,North Pole" },
+    const ISL = [
+      { id: "DcmMGQcg-ns", label: "-North Iceland" },
     ];
     const JPN = [
       { id: "jL6x2Bfqdak", label: "-Japan1" },
@@ -1011,6 +1012,9 @@
     ];
     const COL = [
       { id: "V9Vy0pEMeGk", label: "-Pikes Peak,Aspen,Vail,Breckenridge" },
+    ];
+    const GRL = [
+      { id: "7sPObkbs_J0", label: "-Greenland" },
     ];
     const HOU = [
       { id: "SDK_m1_BVJ4", label: "-Upper Kirby,TX" },
@@ -1065,10 +1069,14 @@
     const NOR = [
       { id: "xYqhMHETOgI", label: "-Norway" },
     ];
+    const HAW = [
+      { id: "FVdmnpJ2kM0", label: "-Kilauea Volcano" },
+    ];
     const MSY = [
       { id: "xqdukYhcGEU", label: "-New Orleans" },
     ];
     const FIN = [
+      { id: "ccTVAhJU5lg", label: "-Kilpisjärvi" },
       { id: "Ss4UMyrvNYM", label: "-Finland" },
     ];
     const DUB = [
@@ -1093,7 +1101,9 @@
       { id: "kUfuwa8mDrA", label: "-Spain" },
     ];
     const CAN = [
-      { id: "_0wPODlF9wU", label: "-Alberta, Canada" },
+      { id: "26qLhO5Xk_Q", label: "-Batchawana Bay" },
+      { id: "pvJuALbgxZg", label: "-Yukon" },
+      { id: "_0wPODlF9wU", label: "-Alberta" },
     ];
     const SG = [
       { id: "rHhRwv--W5Y", label: "-SG" },
@@ -1152,6 +1162,9 @@
       { group: "ISR", minLat: 29.4, maxLat: 33.4, minLon: 34.2, maxLon: 35.9 },
       { group: "SAU", minLat: 16.0, maxLat: 32.2, minLon: 34.5, maxLon: 55.7 },
       { group: "CAN", minLat: 49.0, maxLat: 60.0, minLon: -120.0, maxLon: -110.0 },
+      { group: "ISL", minLat: 63.0, maxLat: 66.6, minLon: -25.0, maxLon: -11.0 },
+      { group: "GRL", minLat: 59.0, maxLat: 84.0, minLon: -73.0, maxLon: -11.0 },
+      { group: "HAW", minLat: 18.0, maxLat: 23.0, minLon: -162.0, maxLon: -154.0 },
       { group: "ARC", minLat: 89.0, maxLat: 90.0, minLon: -180.0, maxLon: 180.0 },
       { group: "ISS", minLat: 91.0, maxLat: 90.0, minLon: 181.0, maxLon: 180.0 },
       { group: "USA", minLat: 91.0, maxLat: 90.0, minLon: 181.0, maxLon: 180.0 }
@@ -1186,7 +1199,10 @@
       ITA: "Europe/Rome",
       USA: "America/New_York",
       ISR: "Asia/Jerusalem",
-      CAN: "America/Edmonton"
+      CAN: "America/Edmonton",
+      ISL: "Atlantic/Reykjavik",
+      GRL: "America/Nuuk",
+      HAW: "Pacific/Honolulu"
     };
     // ISS and ARC intentionally omitted: no country, no holidays.
     const GROUP_COUNTRY = {
@@ -1211,9 +1227,12 @@
       CAN: "CA",
       THA: "TH",
       SG: "SG",
-      KOR: "KR"
+      KOR: "KR",
+      ISL: "IS",
+      GRL: "GL",
+      HAW: "US"
     };
-    const GROUP_COORDS = { SAU:[21.4225,39.8262], KOR:[37.5665,126.9780], SG:[1.3521,103.8198], THA:[9.5120,100.0136], FLA:[26.1224,-80.1373], NYC:[40.7580,-73.9855], MSY:[29.9511,-90.0715], CAR:[12.1696,-68.9900], DUB:[53.3498,-6.2603], DNK:[55.6761,12.5683], NEV:[36.1699,-115.1398], CAL:[34.0522,-118.2437], SUI:[46.8182,8.2275], SPA:[40.4168,-3.7038], GER:[52.5200,13.4050], FIN:[60.1699,24.9384], SWE:[59.3293,18.0686], NOR:[59.9139,10.7522], BRA:[-15.8267,-47.9218], NZL:[-41.2865,174.7762], JPN:[35.6762,139.6503], HOU:[29.7604,-95.3698], COL:[39.1911,-106.8175], KEN:[-1.2921,36.8219], ITA:[45.4408,12.3155], ISR:[32.0853,34.7818], CAN:[53.5461,-113.4938], USA:[39.8283,-98.5795], ARC:[90,0] };
+    const GROUP_COORDS = { SAU:[21.4225,39.8262], KOR:[37.5665,126.9780], SG:[1.3521,103.8198], THA:[9.5120,100.0136], FLA:[26.1224,-80.1373], NYC:[40.7580,-73.9855], MSY:[29.9511,-90.0715], CAR:[12.1696,-68.9900], DUB:[53.3498,-6.2603], DNK:[55.6761,12.5683], NEV:[36.1699,-115.1398], CAL:[34.0522,-118.2437], SUI:[46.8182,8.2275], SPA:[40.4168,-3.7038], GER:[52.5200,13.4050], FIN:[60.1699,24.9384], SWE:[59.3293,18.0686], NOR:[59.9139,10.7522], BRA:[-15.8267,-47.9218], NZL:[-41.2865,174.7762], JPN:[35.6762,139.6503], HOU:[29.7604,-95.3698], COL:[39.1911,-106.8175], KEN:[-1.2921,36.8219], ITA:[45.4408,12.3155], ISR:[32.0853,34.7818], CAN:[53.5461,-113.4938], USA:[39.8283,-98.5795], ISL:[65.6885,-18.1262], GRL:[64.1814,-51.6941], HAW:[19.4069,-155.2834], ARC:[90,0] };
     const groupTempCache = {}, groupTempPending = new Set();
     async function ensureGroupTemp(group) {
       const c = GROUP_COORDS[group]; if (!c) return;
