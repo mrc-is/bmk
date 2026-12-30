@@ -990,7 +990,7 @@
 
     // =========================================================
     // HOW TO ADD A STREAM: { id: "...", label: "-Place" }
-    // Same country and same TZ  Add suffix label "(TZ)Mix"
+    // Same country and same TZ  Add suffix label "(Mix)Cam"
     // Test YT error with "https://www.youtube.com/embed/VIDEOID"
     // Same country but different TZ/coords than the group? Add inline, only on that stream:
     //   { id: "...", label: "-Place", tz: "America/Toronto", coords: [46.94, -84.55] }
@@ -1009,8 +1009,8 @@
       { id: "DcmMGQcg-ns", label: "-North Iceland" },
     ];
     const JPN = [
-      { id: "jL6x2Bfqdak", label: "-Japan" },
-      { id: "jLm26eRhrWg", label: "-Japan" },
+      { id: "jL6x2Bfqdak", label: "-Japan (Mix)Cam" },
+      { id: "jLm26eRhrWg", label: "-Japan (Mix)Cam" },
       { id: "DjdUEyjx8GM", label: "-Tokyo|Shinjuku|Kabukicho" },
       { id: "dgjPzCCB-Pk", label: "-Tokyo|Osaka|Kyoto" },
     ];
@@ -1037,7 +1037,7 @@
       { id: "DrARQx4cht8", label: "-California: Storm Chasing", mix: true },
       { id: "E0ctvky_u3E", label: "-California: Storm Chasing", mix: true },
       { id: "FVdmnpJ2kM0", label: "-Hawaii: Kilauea Volcano", tz: "Pacific/Honolulu", coords: [19.41, -155.28] },
-      { id: "92awjbqabkg", label: "-USA (TZ)Mix", mix: true },
+      { id: "92awjbqabkg", label: "-USA (Mix)Cam", mix: true },
     ];
     const GRL = [
       { id: "7sPObkbs_J0", label: "-Greenland" },
@@ -1049,16 +1049,18 @@
     const ITA = [
       { id: "a1mcaV3Sf9U", label: "-Venice" },
       { id: "EGk3Mr0OshE", label: "-Mount Etna,Catania" },
+      { id: "Y1qp-EVF_oU", label: "-Northern Italy" },
     ];
     
     const DNK = [
       { id: "F0GOOP82094", label: "-Northern Denmark" },
     ];
     const GER = [
-      { id: "3bc9QzqjCF8", label: "-Germany" },
+      { id: "Li3Dvqlo5uE", label: "-Germany (Mix)Cam" },
+      { id: "VAS9A0LRGHA", label: "-Marienplatz" },
     ];
     const ISR = [
-      { id: "q1NR5q9tZd0", label: "-MiddleEast (TZ)Mix" },
+      { id: "q1NR5q9tZd0", label: "-MiddleEast (Mix)Cam" },
     ];
     const SWE = [
       { id: "YlMYlOjhF9U", label: "-Sweden" },
@@ -1134,44 +1136,52 @@
    })();
 
     const GROUP_BOUNDS = [
-      { group: "KOR", minLat: 33.0, maxLat: 39.5, minLon: 124.0, maxLon: 129.6 },
-      { group: "SG",  minLat: 1.1,  maxLat: 1.6,  minLon: 103.5, maxLon: 104.5 },
-      { group: "THA", minLat: 5.5,  maxLat: 20.6, minLon: 97.3,  maxLon: 105.8 },
-      { group: "USA", minLat: 24.4, maxLat: 31.1, minLon: -87.7, maxLon: -79.9 },
-      { group: "USA", minLat: 40.4, maxLat: 41.0, minLon: -74.3, maxLon: -73.6 },
-      { group: "USA", minLat: 29.8, maxLat: 30.3, minLon: -90.5, maxLon: -89.8 },
-      { group: "JAM", minLat: 17.7, maxLat: 18.6, minLon: -78.4, maxLon: -76.2 },
-      { group: "CAR", minLat: 11.9, maxLat: 12.5, minLon: -69.2, maxLon: -68.6 },
-      { group: "IRL", minLat: 51.4, maxLat: 55.4, minLon: -10.7, maxLon: -5.9 },
-      { group: "DNK", minLat: 54.9, maxLat: 57.8, minLon: 8.0,  maxLon: 12.9 },
-      { group: "USA", minLat: 35.0, maxLat: 42.0, minLon: -120.0, maxLon: -114.0 },
-      { group: "USA", minLat: 32.5, maxLat: 42.0, minLon: -124.4, maxLon: -114.1 },
-      { group: "SUI", minLat: 45.8, maxLat: 47.8, minLon: 5.9, maxLon: 10.5 },
-      { group: "SPA", minLat: 42.0, maxLat: 43.8, minLon: -9.3, maxLon: 3.4 },
-      { group: "SPA", minLat: 35.9, maxLat: 42.0, minLon: -7.5, maxLon: 3.4 },
-      { group: "GER", minLat: 47.2, maxLat: 55.1, minLon: 5.8,  maxLon: 15.1 },
-      { group: "FIN", minLat: 68.8, maxLat: 69.5, minLon: 20.5, maxLon: 21.5 },
-      { group: "NOR", minLat: 57.9, maxLat: 63.0, minLon: 4.5,  maxLon: 12.5 },
-      { group: "NOR", minLat: 63.0, maxLat: 71.2, minLon: 11.0, maxLon: 20.0 },
-      { group: "SWE", minLat: 55.3, maxLat: 64.0, minLon: 10.9, maxLon: 19.0 },
-      { group: "SWE", minLat: 64.0, maxLat: 69.1, minLon: 14.0, maxLon: 24.2 },
-      { group: "FIN", minLat: 59.7, maxLat: 70.1, minLon: 19.4, maxLon: 31.6 },
-      { group: "BRA", minLat: -33.8, maxLat: 5.3, minLon: -74.0, maxLon: -34.8 },
-      { group: "NZL", minLat: -47.3, maxLat: -34.0, minLon: 166.0, maxLon: 178.6 },
-      { group: "JPN", minLat: 30.0, maxLat: 45.6, minLon: 129.0, maxLon: 146.0 },
-      { group: "USA", minLat: 29.5, maxLat: 30.2, minLon: -95.8, maxLon: -95.0 },
-      { group: "USA", minLat: 36.9, maxLat: 41.1, minLon: -109.1, maxLon: -102.0 },
-      { group: "KEN", minLat: -5.1, maxLat: 5.1, minLon: 33.9, maxLon: 42.0 },
-      { group: "ITA", minLat: 35.4, maxLat: 47.1, minLon: 6.6, maxLon: 18.6 },
-      { group: "ISR", minLat: 29.4, maxLat: 33.4, minLon: 34.2, maxLon: 35.9 },
-      { group: "SAU", minLat: 16.0, maxLat: 32.2, minLon: 34.5, maxLon: 55.7 },
-      { group: "CAN", minLat: 49.0, maxLat: 60.0, minLon: -120.0, maxLon: -110.0 },
-      { group: "CAN", minLat: 60.0, maxLat: 70.0, minLon: -141.0, maxLon: -123.0 },
-      { group: "CAN", minLat: 46.0, maxLat: 49.5, minLon: -89.0,  maxLon: -79.0 },
-      { group: "ISL", minLat: 63.0, maxLat: 66.6, minLon: -25.0, maxLon: -11.0 },
-      { group: "GRL", minLat: 59.0, maxLat: 84.0, minLon: -73.0, maxLon: -11.0 },
-      { group: "USA", minLat: 18.0, maxLat: 23.0, minLon: -162.0, maxLon: -154.0 },
-      { group: "ISS", minLat: 91.0, maxLat: 90.0, minLon: 181.0, maxLon: 180.0 },
+      // Bounds cover ONLY the stream areas (not whole countries), so GPS
+      // auto-selects a group only when near one of its cams.
+      { group: "KOR", minLat: 37.40, maxLat: 37.75, minLon: 126.80, maxLon: 127.20 }, // Seoul
+      { group: "SG",  minLat: 1.22,  maxLat: 1.48,  minLon: 103.60, maxLon: 104.05 },
+      { group: "THA", minLat: 9.40,  maxLat: 9.65,  minLon: 99.90,  maxLon: 100.15 }, // Koh Samui
+      { group: "USA", minLat: 40.65, maxLat: 40.85, minLon: -74.05, maxLon: -73.90 }, // NYC
+      { group: "USA", minLat: 25.90, maxLat: 26.35, minLon: -80.35, maxLon: -80.00 }, // Fort Lauderdale / Hollywood
+      { group: "USA", minLat: 24.50, maxLat: 24.70, minLon: -81.85, maxLon: -81.70 }, // Key West
+      { group: "USA", minLat: 29.65, maxLat: 29.90, minLon: -95.60, maxLon: -95.20 }, // Houston
+      { group: "USA", minLat: 29.90, maxLat: 30.05, minLon: -90.15, maxLon: -89.95 }, // New Orleans
+      { group: "USA", minLat: 38.70, maxLat: 39.80, minLon: -107.00, maxLon: -104.80 }, // Pikes Peak / Aspen / Vail / Breckenridge
+      { group: "USA", minLat: 36.00, maxLat: 36.35, minLon: -115.35, maxLon: -115.00 }, // Las Vegas
+      { group: "USA", minLat: 33.90, maxLat: 34.20, minLon: -118.55, maxLon: -118.15 }, // LA / Venice
+      { group: "USA", minLat: 32.60, maxLat: 32.95, minLon: -117.30, maxLon: -117.00 }, // San Diego
+      { group: "USA", minLat: 39.25, maxLat: 39.45, minLon: -120.45, maxLon: -120.20 }, // Donner Pass
+      { group: "USA", minLat: 19.35, maxLat: 19.50, minLon: -155.35, maxLon: -155.20 }, // Kilauea
+      { group: "CAN", minLat: 46.85, maxLat: 47.05, minLon: -84.70, maxLon: -84.40 }, // Batchawana Bay
+      { group: "CAN", minLat: 60.60, maxLat: 60.85, minLon: -135.20, maxLon: -134.90 }, // Whitehorse, Yukon
+      { group: "CAN", minLat: 53.45, maxLat: 53.65, minLon: -113.65, maxLon: -113.35 }, // Edmonton, Alberta
+      { group: "JAM", minLat: 18.35, maxLat: 18.55, minLon: -78.00, maxLon: -77.80 }, // Montego Bay
+      { group: "CAR", minLat: 12.00, maxLat: 12.45, minLon: -69.20, maxLon: -68.70 }, // Curacao
+      { group: "BRA", minLat: -16.00, maxLat: -15.65, minLon: -48.10, maxLon: -47.75 }, // Brasilia (group coords)
+      { group: "IRL", minLat: 53.25, maxLat: 53.45, minLon: -6.45,  maxLon: -6.10 }, // Dublin
+      { group: "DNK", minLat: 56.80, maxLat: 57.75, minLon: 8.00,   maxLon: 10.80 }, // Northern Denmark
+      { group: "GER", minLat: 53.45, maxLat: 53.70, minLon: 9.85,   maxLon: 10.15 }, // Hamburg
+      { group: "GER", minLat: 48.05, maxLat: 48.25, minLon: 11.45,  maxLon: 11.70 }, // Munich / Marienplatz
+      { group: "GER", minLat: 47.40, maxLat: 47.55, minLon: 10.95,  maxLon: 11.15 }, // Zugspitze / Grainau
+      { group: "SUI", minLat: 46.30, maxLat: 46.95, minLon: 7.00,   maxLon: 10.20 }, // Swiss Alps
+      { group: "ITA", minLat: 45.38, maxLat: 45.50, minLon: 12.25,  maxLon: 12.42 }, // Venice
+      { group: "ITA", minLat: 37.45, maxLat: 37.85, minLon: 14.85,  maxLon: 15.15 }, // Etna / Catania
+      { group: "ITA", minLat: 45.40, maxLat: 46.80, minLon: 7.50,   maxLon: 13.50 }, // Northern Italy
+      { group: "SPA", minLat: 40.30, maxLat: 40.60, minLon: -3.85,  maxLon: -3.55 }, // Madrid (group coords)
+      { group: "NOR", minLat: 59.85, maxLat: 60.00, minLon: 10.60,  maxLon: 10.90 }, // Oslo (group coords)
+      { group: "SWE", minLat: 59.25, maxLat: 59.45, minLon: 17.95,  maxLon: 18.25 }, // Stockholm (group coords)
+      { group: "FIN", minLat: 68.90, maxLat: 69.20, minLon: 20.60,  maxLon: 21.00 }, // Kilpisjarvi
+      { group: "ISL", minLat: 65.55, maxLat: 65.85, minLon: -18.30, maxLon: -17.95 }, // North Iceland
+      { group: "GRL", minLat: 64.10, maxLat: 64.25, minLon: -51.85, maxLon: -51.55 }, // Nuuk (group coords)
+      { group: "ISR", minLat: 31.70, maxLat: 32.20, minLon: 34.60,  maxLon: 35.30 }, // Tel Aviv / Jerusalem area
+      { group: "SAU", minLat: 21.35, maxLat: 21.50, minLon: 39.75,  maxLon: 39.95 }, // Makkah
+      { group: "SAU", minLat: 24.40, maxLat: 24.55, minLon: 39.55,  maxLon: 39.70 }, // Medina
+      { group: "KEN", minLat: -1.40, maxLat: -1.20, minLon: 36.65,  maxLon: 36.95 }, // Nairobi (group coords)
+      { group: "JPN", minLat: 35.55, maxLat: 35.85, minLon: 139.55, maxLon: 139.90 }, // Tokyo
+      { group: "JPN", minLat: 34.60, maxLat: 34.80, minLon: 135.40, maxLon: 135.65 }, // Osaka
+      { group: "JPN", minLat: 34.95, maxLat: 35.10, minLon: 135.65, maxLon: 135.85 }, // Kyoto
+      { group: "NZL", minLat: -41.40, maxLat: -41.15, minLon: 174.65, maxLon: 174.90 }, // Wellington (group coords)
+      { group: "ISS", minLat: 91.0,  maxLat: 90.0,  minLon: 181.0,  maxLon: 180.0 }, // never matches, on purpose
     ];
     // Mixed locations across countries/timezones: date/time/temp would be meaningless.
     // Same country + same TZ mixes (BRA, JPN, CAL, ITA...) keep theirs.
@@ -1299,6 +1309,14 @@
 
     let savedYtGroup = null;
     try { localStorage.removeItem("sgliveYtGroup"); savedYtGroup = sessionStorage.getItem("sgliveYtGroup"); } catch (e) {} // until tab/browser closed
+    function clearSavedYtGroup() {
+      // All streams in the group failed: forget the saved pick so next
+      // refresh / recovery goes back to GPS detection instead of retrying it.
+      savedYtGroup = null;
+      userPickedGroup = false;
+      try { sessionStorage.removeItem("sgliveYtGroup"); } catch (e) {}
+      console.warn("Cleared saved YT group from sessionStorage (all streams in group failed)");
+    }
     let currentYtGroup = YT_GROUPS.SG ? "SG" : Object.keys(YT_GROUPS)[0]; // always SG first on every refresh
     let YT_STREAMS = YT_GROUPS[currentYtGroup];
     let userPickedGroup = false; // saved/GPS group applied after delay
@@ -1588,6 +1606,7 @@
       if (consecutiveStreamErrors < YT_STREAMS.length) {
         loadStreamAtIndex(currentYtIndex + 1);
      } else {
+        clearSavedYtGroup();
         fallbackToMap(`${reason} (all ${YT_STREAMS.length} streams failed)`);
      }
    }
@@ -1709,14 +1728,23 @@
       consecutiveStreamErrors = 0;
       if (ytWrap) ytWrap.style.visibility = "hidden";
       updateStreamBox(YT_STREAMS[currentYtIndex].id);
+      // Pre-create iframe WITH referrerpolicy before src loads (Error 153 fix:
+      // some streams reject embeds with no referrer; setting it in onReady is too late)
+      const _old = document.getElementById("yt-player");
+      const _ifr = document.createElement("iframe");
+      _ifr.id = "yt-player";
+      _ifr.setAttribute("referrerpolicy", "strict-origin-when-cross-origin");
+      _ifr.setAttribute("allow", "autoplay; encrypted-media; picture-in-picture");
+      _ifr.setAttribute("allowfullscreen", "");
+      const _pv = new URLSearchParams({
+        enablejsapi: 1, autoplay: 1, mute: 1, controls: 0, rel: 0,
+        modestbranding: 1, playsinline: 1, iv_load_policy: 3,
+        disablekb: 1, fs: 0, cc_load_policy: 1, cc_lang_pref: "en"
+      });
+      if (location.origin !== "null") _pv.set("origin", location.origin);
+      _ifr.src = "https://www.youtube.com/embed/" + YT_STREAMS[currentYtIndex].id + "?" + _pv;
+      _old.replaceWith(_ifr);
       ytPlayer = new YT.Player("yt-player", {
-        videoId: YT_STREAMS[currentYtIndex].id,
-        playerVars: {
-          autoplay: 1, mute: 1, controls: 0, showinfo: 0, rel: 0,
-          modestbranding: 1, playsinline: 1, iv_load_policy: 3,
-          disablekb: 1, fs: 0, cc_load_policy: 1, cc_lang_pref: "en",
-          origin: location.origin !== "null" ? location.origin : undefined
-       },
         events: {
           onReady: (e) => {
             const iframe = e.target.getIframe();
@@ -1815,6 +1843,7 @@
 
       const firstWorkingIdx = await checkAllStreamsFast();
       if (firstWorkingIdx === -1) {
+        clearSavedYtGroup();
         fallbackToMap("all YouTube links down or blocked (fast check)");
         return;
      }
