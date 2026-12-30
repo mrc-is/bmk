@@ -288,6 +288,7 @@
         <button id="btn-view" class="btn-mini" title="360° Street View">🏘️ 360°</button>
         <button id="btn-windy" class="btn-mini" title="Windy.com">🌩️</button>
         <button id="btn-gmap" class="btn-mini" title="Google Maps">🗺️</button>
+        <button id="btn-chat" class="btn-mini" title="Open live chat for this stream" style="display:none;">💬</button>
         <button id="btn-yt-info" class="btn-mini" title="YouTube error - click to show / hide" style="display:none;">⚠️</button>
       </div>
     </div>
@@ -333,6 +334,7 @@
     const btnView = document.getElementById("btn-view");
     const btnWindy = document.getElementById("btn-windy");
     const btnGmap = document.getElementById("btn-gmap");
+    const btnChat = document.getElementById("btn-chat");
     const btnPray = document.getElementById("btn-pray");
     const weatherCard = document.getElementById("weather-card");
     const btnShowCard = document.getElementById("btn-show-card");
@@ -664,6 +666,13 @@
       const url = `https://www.google.com/maps/place/@${currentLat.toFixed(6)},${currentLon.toFixed(6)},17z`;
       const gmapWin = window.open(url, "_blank");
       if (gmapWin) gmapWin.focus();
+   });
+    if (btnChat) btnChat.addEventListener("click", () => {
+      const id = YT_STREAMS[currentYtIndex] && YT_STREAMS[currentYtIndex].id;
+      if (!id) return;
+      // Same folder as SGlive.HTM; ChatLive reads the ID from ?v=
+      const chatWin = window.open(`ChatLive.HTM?v=${encodeURIComponent(id)}`, "ChatLive");
+      if (chatWin) chatWin.focus();
    });
     btnView.addEventListener("click", () => {
       if (bgMode === "youtube") { viewMode = "streetview"; fallbackToMap("manual switch to map", true); return; }
@@ -1544,8 +1553,10 @@
       buildStreamDropdown();
       if (ytFailed || ytBlocked || bgMode !== "youtube" || !videoId) {
         ytStreamBox.style.display = "none";
+        if (btnChat) btnChat.style.display = "none";
         return;
      }
+      if (btnChat) btnChat.style.display = "";
       const stream = YT_STREAMS.find(s => s.id === videoId);
       ytClockLabel = stream ? stream.label : "-..-";
       document.getElementById("yt-group-select").value = currentYtGroup;
