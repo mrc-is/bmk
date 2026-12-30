@@ -22,7 +22,6 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
   <button id="btn-load">▶ Load</button>
   <button id="btn-chat">💬 Hide chat</button>
   <button id="btn-sound">🔇 Sound</button>
-  <button id="btn-sub" disabled title="Subscribe on YouTube">🔔 Subscribe</button>
 </div>
 <script>
 
@@ -70,7 +69,7 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
     if (location.protocol === "file:" || !location.hostname) {
       const w = document.getElementById("warn");
       w.style.display = "block";
-      w.textContent = "Chat will not load from file:// - YouTube requires embed_domain to match the host. Open this via http://localhost:8000/ChatLive.HTM instead.";
+      w.textContent = "Chat will not load from file:// - YouTube requires embed_domain to match the host. Open this via http://localhost:8000/ChatLive.htm instead.";
     } else if(chatWanted) {
       const src="https://www.youtube.com/live_chat?v="+id+"&embed_domain="+location.hostname;
       if(chat.src!==src) chat.src=src;
@@ -81,18 +80,6 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
     document.getElementById("btn-chat").textContent=on?"💬 Hide chat":"💬 Show chat";
     if(on) loadChat(VIDEO_ID); if(typeof resize==="function") resize(); }
 
-  let subForId=null, subUrl=null;
-  function syncSubscribe(){
-    const b=document.getElementById("btn-sub"); if(!b) return;
-    if(!VIDEO_ID){ b.disabled=true; subForId=null; subUrl=null; return; }
-    if(subForId===VIDEO_ID) return;
-    subForId=VIDEO_ID; subUrl=null; b.disabled=true;
-    fetch("https://www.youtube.com/oembed?format=json&url="+encodeURIComponent("https://www.youtube.com/watch?v="+VIDEO_ID))
-      .then(r=>r.ok?r.json():Promise.reject(r.status))
-      .then(d=>{ if(subForId!==VIDEO_ID||!d.author_url) return;
-        subUrl=d.author_url+"?sub_confirmation=1"; b.disabled=false; })
-      .catch(()=>{});
-  }
   function loadStream(input){
     const box=document.getElementById("url");
     let pl=extractPlaylist(input); const id=extractId(input);
@@ -104,7 +91,7 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
     history.replaceState(null,"",pl?"?list="+pl.list+"&index="+(pl.index+1)+(id?"&v="+id:""):"?v="+id);
     document.title="ChatLive v3 - "+(id||pl.list);
     document.getElementById("warn").style.display="none";
-    setChat(!pl); syncSubscribe(); // single video = chat on, playlist = off
+    setChat(!pl); // single video = chat on, playlist = off
     if(player&&player.loadPlaylist){ if(pl)player.loadPlaylist({list:pl.list,listType:"playlist",index:pl.index}); else player.loadVideoById(id); }
     box.value="";box.blur();
   }
@@ -113,9 +100,7 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
     const d=player.getVideoData(),cur=d&&d.video_id;
     if(cur&&cur!==VIDEO_ID){VIDEO_ID=cur;store.set("chatlive_id",cur);
       if(PLAYLIST) setChat(false);
-      else if(chatWanted) loadChat(cur);
-      syncSubscribe();
-     }
+      else if(chatWanted) loadChat(cur);}
   }
   document.getElementById("btn-load").onclick = () => loadStream(document.getElementById("url").value);
   document.getElementById("url").addEventListener("keydown", e => {
@@ -133,7 +118,7 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
     const wrap = document.getElementById("yt-wrap");
     const w = wrap.clientWidth, h = wrap.clientHeight, vr = 16/9;
     let vw, vh;
-    if (w/h > vr) { vh = h; vw = h*vr; } else { vw = w; vh = w/vr; } // contain: no cropping
+    if (w/h > vr) { vw = w; vh = w/vr; } else { vh = h; vw = h*vr; }
     el.style.width = vw+"px"; el.style.height = vh+"px";
     const f = el.tagName === "IFRAME" ? el : el.querySelector("iframe");
     if (f) { f.style.width = vw+"px"; f.style.height = vh+"px"; }
@@ -159,9 +144,8 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
   const tag = document.createElement("script");
   tag.src = "https://www.youtube.com/iframe_api";
   document.head.appendChild(tag);
-  setChat(chatWanted); resize(); syncSubscribe(); setInterval(syncChatToCurrent,3000);
+  setChat(chatWanted); resize(); setInterval(syncChatToCurrent,3000);
 
-  document.getElementById("btn-sub").onclick=()=>{ if(subUrl) window.open(subUrl,"_blank"); };
   document.getElementById("btn-chat").onclick=()=>setChat(!chatWanted);
   document.getElementById("btn-sound").onclick = e => {
     if (!player) return;
