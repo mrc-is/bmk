@@ -19,7 +19,6 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
 <div id="warn"></div>
 <div id="bar">
   <input id="url" placeholder="Paste URL / playlist / ID  [v3]">
-  <button id="btn-load">▶ Load</button>
   <button id="btn-chat">💬 Hide chat</button>
   <button id="btn-sound">🔇 Sound</button>
   <button id="btn-sub" disabled title="Subscribe on YouTube">🔔 Subscribe</button>
@@ -116,7 +115,6 @@ button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.
       else if(chatWanted) loadChat(cur);
       syncSubscribe();}
   }
-  document.getElementById("btn-load").onclick = () => loadStream(document.getElementById("url").value);
   document.getElementById("url").addEventListener("keydown", e => {
     if(e.key === "Enter") loadStream(e.target.value);
   });
