@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ChatLive</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:system-ui,sans-serif}
+#yt-wrap{position:fixed;top:0;left:0;height:100%;width:calc(100% - 360px);overflow:hidden;background:#000}
+body.chat-off #yt-wrap{width:100%}
+#yt-wrap iframe{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);border:0;pointer-events:none}
+#yt-chat{position:fixed;top:0;right:0;width:360px;height:100%;border:0;background:#0f0f0f;pointer-events:auto}
+body.chat-off #yt-chat{display:none}
+#bar{position:fixed;left:12px;bottom:12px;z-index:10;display:flex;gap:8px;align-items:center;max-width:calc(100% - 384px)}body.chat-off #bar{max-width:calc(100% - 24px)}
+#url{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 13px;width:280px;outline:none}#url::placeholder{color:rgba(255,255,255,.6)}#url.bad{border-color:#f66}
+button{background:rgba(0,0,0,.65);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:7px 13px;cursor:pointer}
+#warn{position:fixed;inset:auto 12px 56px 12px;z-index:10;color:#fff;background:rgba(120,0,0,.85);padding:12px;border-radius:10px;display:none;max-width:520px}
+</style></head><body>
+<div id="yt-wrap"><div id="yt-player"></div></div>
+<iframe id="yt-chat" title="YouTube live chat" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox"></iframe>
+<div id="warn"></div>
+<div id="bar">
+  <input id="url" placeholder="Paste URL / playlist / ID  [v3]">
+  <button id="btn-load">▶ Load</button>
+  <button id="btn-chat">💬 Hide chat</button>
+  <button id="btn-sound">🔇 Sound</button>
+  <button id="btn-sub" disabled title="Subscribe on YouTube">🔔 Subscribe</button>
+</div>
+<script>
+
+  function extractId(input){
+    if(!input) return null;
+    input = input.trim();
+    if(/^[\w-]{11}$/.test(input)) return input; // raw ID
+    try{
+      const u = new URL(input.includes("://") ? input : "https://" + input);
+      const v = u.searchParams.get("v");
+      if(v && /^[\w-]{11}$/.test(v)) return v; // watch?v=, live_chat?v=
+      const parts = u.pathname.split("/").filter(Boolean);
+      // youtu.be/ID, /live/ID, /shorts/ID, /embed/ID, /v/ID
+      const cand = u.hostname.includes("youtu.be") ? parts[0] : parts[parts.length-1];
+      if(cand && /^[\w-]{11}$/.test(cand)) return cand;
+    }catch(e){}
+    const m = input.match(/[\w-]{11}/); // last resort
+    return m ? m[0] : null;
+  }
+
+  function extractPlaylist(input){
+    if(!input) return null; input=String(input).trim();
+    if(/^(PL|UU|OL|RD)[\w-]{10,}$/.test(input)) return {list:input,index:0};
+    try{ const u=new URL(input.includes("://")?input:"https://"+input);
+      const list=u.searchParams.get("list");
+      if(list&&/^[\w-]{10,}$/.test(list)) return {list,index:Math.max(0,(parseInt(u.searchParams.get("index"))||1)-1)};
+    }catch(e){} return null;
+  }
+  const isMix=pl=>!!(pl&&/^RD/.test(pl.list));
+  // Priority: ?v= / ?url= in address bar > last pasted > default
+  const qs = new URLSearchParams(location.search);
+  const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},
+               set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+  let PLAYLIST=extractPlaylist(qs.get("url")||"")||(qs.get("list")?{list:qs.get("list"),index:Math.max(0,(parseInt(qs.get("index"))||1)-1)}:null)||JSON.parse(store.get("chatlive_playlist")||"null");
+  if(isMix(PLAYLIST)){PLAYLIST=null;store.set("chatlive_playlist","null");}
+  // No default stream: ?v= from SGlive > last pasted > nothing (paste prompt)
+  let VIDEO_ID = extractId(qs.get("v") || qs.get("url") || "")
+              || store.get("chatlive_id") || null;
+  // chat ON for a single video (incl. ?v= from SGlive); playlist = OFF
+  let chatWanted = !PLAYLIST && !!VIDEO_ID;
+
+  const chat = document.getElementById("yt-chat");
+  function loadChat(id){
+    if(!id) return;
+    if (location.protocol === "file:" || !location.hostname) {
+      const w = document.getElementById("warn");
+      w.style.display = "block";
+      w.textContent = "Chat will not load from file:// - YouTube requires embed_domain to match the host. Open this via http://localhost:8000/ChatLive.HTM instead.";
+    } else if(chatWanted) {
+      const src="https://www.youtube.com/live_chat?v="+id+"&embed_domain="+location.hostname;
+      if(chat.src!==src) chat.src=src;
+    }
+  }
+  function setChat(on){ chatWanted=on;
+    document.body.classList.toggle("chat-off",!on);
+    document.getElementById("btn-chat").textContent=on?"💬 Hide chat":"💬 Show chat";
+    if(on) loadChat(VIDEO_ID); if(typeof resize==="function") resize(); }
+
+  let subForId=null, subUrl=null;
+  function syncSubscribe(){
+    const b=document.getElementById("btn-sub"); if(!b) return;
+    if(!VIDEO_ID){ b.disabled=true; subForId=null; subUrl=null; return; }
+    if(subForId===VIDEO_ID) return;
+    subForId=VIDEO_ID; subUrl=null; b.disabled=true;
+    fetch("https://www.youtube.com/oembed?format=json&url="+encodeURIComponent("https://www.youtube.com/watch?v="+VIDEO_ID))
+      .then(r=>r.ok?r.json():Promise.reject(r.status))
+      .then(d=>{ if(subForId!==VIDEO_ID||!d.author_url) return;
+        subUrl=d.author_url+"?sub_confirmation=1"; b.disabled=false; })
+      .catch(()=>{});
+  }
+  function loadStream(input){
+    const box=document.getElementById("url");
+    let pl=extractPlaylist(input); const id=extractId(input);
+    if(!id&&!pl){box.classList.add("bad");box.focus();box.select();return;}
+    box.classList.remove("bad");
+    if(isMix(pl)) pl=null;
+    PLAYLIST=pl; store.set("chatlive_playlist",JSON.stringify(pl));
+    if(id){VIDEO_ID=id;store.set("chatlive_id",id);}
+    history.replaceState(null,"",pl?"?list="+pl.list+"&index="+(pl.index+1)+(id?"&v="+id:""):"?v="+id);
+    document.title="ChatLive v3 - "+(id||pl.list);
+    document.getElementById("warn").style.display="none";
+    setChat(!pl); syncSubscribe(); // single video = chat on, playlist = off
+    if(player&&player.loadPlaylist){ if(pl)player.loadPlaylist({list:pl.list,listType:"playlist",index:pl.index}); else player.loadVideoById(id); }
+    box.value="";box.blur();
+  }
+  function syncChatToCurrent(){
+    if(!player||!player.getVideoData)return;
+    const d=player.getVideoData(),cur=d&&d.video_id;
+    if(cur&&cur!==VIDEO_ID){VIDEO_ID=cur;store.set("chatlive_id",cur);
+      if(PLAYLIST) setChat(false);
+      else if(chatWanted) loadChat(cur);
+      syncSubscribe();
+     }
+  }
+  document.getElementById("btn-load").onclick = () => loadStream(document.getElementById("url").value);
+  document.getElementById("url").addEventListener("keydown", e => {
+    if(e.key === "Enter") loadStream(e.target.value);
+  });
+  document.getElementById("url").addEventListener("paste", e => {
+    const t = (e.clipboardData || window.clipboardData).getData("text");
+    if(extractId(t)||extractPlaylist(t)){ e.preventDefault(); loadStream(t); } // paste = load instantly
+  });
+
+  let player = null;
+  function resize(){
+    const el = document.getElementById("yt-player");
+    if (!el) return;
+    const wrap = document.getElementById("yt-wrap");
+    const w = wrap.clientWidth, h = wrap.clientHeight, vr = 16/9;
+    let vw, vh;
+    if (w/h > vr) { vh = h; vw = h*vr; } else { vw = w; vh = w/vr; } // contain: no cropping
+    el.style.width = vw+"px"; el.style.height = vh+"px";
+    const f = el.tagName === "IFRAME" ? el : el.querySelector("iframe");
+    if (f) { f.style.width = vw+"px"; f.style.height = vh+"px"; }
+  }
+  window.addEventListener("resize", resize);
+
+  function onYouTubeIframeAPIReady(){
+    player = new YT.Player("yt-player", {
+      videoId: VIDEO_ID || undefined,
+      playerVars: { autoplay:1, mute:1, controls:0, rel:0, playsinline:1,
+                    iv_load_policy:3, disablekb:1, fs:0,
+                    origin: location.origin !== "null" ? location.origin : undefined },
+      events:{onReady:e=>{e.target.mute();resize();
+          if(PLAYLIST)e.target.loadPlaylist({list:PLAYLIST.list,listType:"playlist",index:PLAYLIST.index});
+          else if(VIDEO_ID)e.target.playVideo();
+          else{const w=document.getElementById("warn");w.style.display="block";
+            w.textContent="No stream yet - paste a URL / ID below, or open this from the \u{1F4AC} button in SGlive.";
+            document.getElementById("url").focus();}},
+        onStateChange:()=>syncChatToCurrent(),
+        onError:e=>{if(PLAYLIST&&VIDEO_ID){PLAYLIST=null;store.set("chatlive_playlist","null");e.target.loadVideoById(VIDEO_ID);}}}
+    });
+  }
+  const tag = document.createElement("script");
+  tag.src = "https://www.youtube.com/iframe_api";
+  document.head.appendChild(tag);
+  setChat(chatWanted); resize(); syncSubscribe(); setInterval(syncChatToCurrent,3000);
+
+  document.getElementById("btn-sub").onclick=()=>{ if(subUrl) window.open(subUrl,"_blank"); };
+  document.getElementById("btn-chat").onclick=()=>setChat(!chatWanted);
+  document.getElementById("btn-sound").onclick = e => {
+    if (!player) return;
+    if (player.isMuted()) { player.unMute(); e.target.textContent = "🔊 Sound"; }
+    else { player.mute(); e.target.textContent = "🔇 Sound"; }
+  };
+</script></body></html>
