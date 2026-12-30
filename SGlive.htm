@@ -671,7 +671,7 @@
       const id = YT_STREAMS[currentYtIndex] && YT_STREAMS[currentYtIndex].id;
       if (!id) return;
       // Same folder as SGlive.HTM; ChatLive reads the ID from ?v=
-      const chatWin = window.open(`ChatLive.HTM?v=${encodeURIComponent(id)}`, "ChatLive");
+      const chatWin = window.open(`ChatLive.htm?v=${encodeURIComponent(id)}`, "ChatLive");
       if (chatWin) chatWin.focus();
    });
     btnView.addEventListener("click", () => {
