@@ -357,22 +357,23 @@
       if (adId) { if (adId === lastCoveredAdId) return; } // once per ad, bypass cooldown
       else if (Date.now() - lastCoverAt < 20000) return;
       lastCoverAt = Date.now(); if (adId) lastCoveredAdId = adId;
+      openCoverTab(1000, "Removing Ads(1s)");
+   }
+    // Shared cover: open a temp tab, close it after ms, browser returns
+    // focus to this opener tab by itself. No focus() calls anywhere.
+    function openCoverTab(ms, title) {
       const pop = window.open("about:blank", "_blank");
-      if (!pop) return; // auto-open blocked: allow popups for this page
+      if (!pop) return null; // auto-open blocked: allow popups for this page
       try {
         pop.document.write(
-          "<title>Removing Ads(1s)</title>" +
+          "<title>" + title + "</title>" +
           "<body style='margin:0;background:#090d16;color:#94a3b8;" +
           "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
           "</body>");
         pop.document.close();
      } catch (e) { /* file:// may block write; closing below still works */ }
-      // no pop.focus(): new tab is already focused; explicit focus steals from other windows
-      setTimeout(() => {
-        try { if (!pop.closed) pop.close(); } catch (e) {}
-        // no window.focus(): closing cover tab returns to this tab by itself,
-        // without yanking this window in front of whatever user switched to
-     }, 1000);
+      setTimeout(() => { try { if (!pop.closed) pop.close(); } catch (e) {} }, ms);
+      return pop;
    }
 
     const ytErrorBox = document.getElementById("yt-error-box");
@@ -673,8 +674,8 @@
       // Same folder as SGlive.HTM; ChatLive reads the ID from ?v=
       const chatWin = window.open(`ChatLive.htm?v=${encodeURIComponent(id)}`, "ChatLive");
       if (chatWin) {
-        window.focus(); // pull focus back to SGlive first
-        setTimeout(() => { if (!chatWin.closed) chatWin.focus(); }, 2000);
+        openCoverTab(300, ""); // bounce focus back to SGlive, same cover as ads
+        setTimeout(() => { if (!chatWin.closed) window.open("", "ChatLive"); }, 2000);
       }
    });
     btnView.addEventListener("click", () => {
