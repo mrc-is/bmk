@@ -362,7 +362,7 @@
     // Shared cover: open a temp tab, close it after ms, browser returns
     // focus to this opener tab by itself. No focus() calls anywhere.
     function openCoverTab(ms, title) {
-      const pop = window.open("about:blank", "_blank");
+      const pop = window.open("about:blank", "Removing Ads(1s)");
       if (!pop) return null; // auto-open blocked: allow popups for this page
       try {
         pop.document.write(
