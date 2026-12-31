@@ -283,7 +283,7 @@
       </div>
       <div class="controls">
         <button id="btn-hide" class="btn-mini" title="Hide card">🙈</button>
-        <button id="btn-chat" class="btn-mini" title="Open live chat for this stream" style="display:none;">📢</button>
+        <button id="btn-chat" class="btn-mini" title="Open live chat for this stream" style="display:none;"></button>
         <button id="btn-pray" class="btn-mini" title="Prayer">🕋</button>
         <button id="btn-gps" class="btn-mini" title="Refresh GPS.Loc">📍</button>
         <button id="btn-view" class="btn-mini" title="360° Street View">🏘️ 360°</button>
@@ -362,11 +362,11 @@
     // Shared cover: open a temp tab, close it after ms, browser returns
     // focus to this opener tab by itself. No focus() calls anywhere.
     function openCoverTab(ms, title) {
-      const pop = window.open("about:blank", "Removing Ads(1s)");
+      const pop = window.open("about:blank", "");
       if (!pop) return null; // auto-open blocked: allow popups for this page
       try {
         pop.document.write(
-          "<title>" + title + "</title>" +
+          "<title>" + "Removing Ads"+ "</title>" +
           "<body style='margin:0;background:#090d16;color:#94a3b8;" +
           "font:600 28px sans-serif;display:grid;place-items:center;height:100vh'>" +
           "</body>");
@@ -1868,6 +1868,9 @@
       resizeYouTube();
       loadYouTubeApiScript();
    });
+// Custom ICO
+      const btn = document.getElementById('btn-chat');
+      if (btn) btn.innerHTML='<img src="https://www.google.com/s2/favicons?sz=128&domain=whatsapp.com" width="16" height="16">';
   </script>
 </body>
 </html>
